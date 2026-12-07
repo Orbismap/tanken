@@ -1,0 +1,94 @@
+/**
+ * Ablauf: Foto speichern → OCR im Worker → Felder extrahieren → TSE-QR einrechnen → Entwurf.
+ * Die Verarbeitung läuft der Reihe nach; nach einem Neuladen werden offene Belege fortgesetzt.
+ */
+import { db, emptyFields, fieldsFromExtraction, type Receipt } from './db';
+import { prepareImage } from './image';
+import { recognize } from './ocr/client';
+import { extractReceipt } from './extract/receipt';
+import { parseTseQr } from './extract/tse';
+import { mergeTse } from './extract/merge';
+
+const queue: number[] = [];
+let running = false;
+
+export async function addPhotos(files: FileList | File[]): Promise<number[]> {
+  const ids: number[] = [];
+  for (const file of Array.from(files)) {
+    const img = await prepareImage(file);
+    const now = Date.now();
+    const id = await db.transaction('rw', db.receipts, db.images, async () => {
+      const rid = (await db.receipts.add({
+        ...emptyFields(),
+        status: 'processing',
+        createdAt: now,
+        updatedAt: now,
+        brand: null,
+        fuelNameRaw: null,
+        boxes: {},
+        confidence: {},
+        notes: {},
+        ocr: null,
+        tse: null,
+      } as Receipt)) as number;
+      await db.images.add({ receiptId: rid, photo: img.photo, thumb: img.thumb, width: img.width, height: img.height });
+      return rid;
+    });
+    ids.push(id);
+    enqueue(id);
+  }
+  return ids;
+}
+
+export async function resumePending() {
+  const open = await db.receipts.where('status').equals('processing').primaryKeys();
+  open.forEach((id) => enqueue(id as number));
+}
+
+export function enqueue(id: number) {
+  if (!queue.includes(id)) queue.push(id);
+  void run();
+}
+
+async function run() {
+  if (running) return;
+  running = true;
+  try {
+    while (queue.length) {
+      const id = queue.shift()!;
+      await processOne(id);
+    }
+  } finally {
+    running = false;
+  }
+}
+
+/** Entwürfe mit der aktuellen Parser-Version neu auswerten (ohne erneute OCR). */
+export async function reextractDrafts() {
+  const drafts = await db.receipts.where('status').equals('draft').toArray();
+  for (const r of drafts) {
+    if (!r.ocr) continue;
+    const ext = mergeTse(extractReceipt(r.ocr.lines), r.tse);
+    await db.receipts.update(r.id!, { ...fieldsFromExtraction(ext), updatedAt: Date.now() });
+  }
+  return drafts.length;
+}
+
+async function processOne(id: number) {
+  const img = await db.images.get(id);
+  if (!img) return;
+  try {
+    const { qr, ...ocr } = await recognize(img.photo);
+    const tse = qr.map(parseTseQr).find((x) => x) ?? null;
+    const ext = mergeTse(extractReceipt(ocr.lines), tse);
+    await db.receipts.update(id, {
+      ...fieldsFromExtraction(ext),
+      ocr,
+      tse,
+      status: 'draft',
+      updatedAt: Date.now(),
+    });
+  } catch (e: any) {
+    await db.receipts.update(id, { status: 'error', error: String(e?.message ?? e), updatedAt: Date.now() });
+  }
+}
