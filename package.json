@@ -11,7 +11,8 @@
     "bench": "tsx bench/run.ts",
     "assets": "node scripts/prepare-assets.mjs",
     "predev": "node scripts/prepare-assets.mjs",
-    "prebuild": "node scripts/prepare-assets.mjs"
+    "prebuild": "node scripts/prepare-assets.mjs",
+    "deploy": "pnpm build && wrangler deploy"
   },
   "devDependencies": {
     "@preact/preset-vite": "^2.10.6",

@@ -7,7 +7,7 @@ import * as ort from 'onnxruntime-web';
 import { PaddleOcrService } from 'ppu-paddle-ocr/web';
 import { prepareZXingModule, readBarcodes } from 'zxing-wasm/reader';
 import zxingWasmUrl from 'zxing-wasm/reader/zxing_reader.wasm?url';
-import ortWasmUrl from 'onnxruntime-web/ort-wasm-simd-threaded.jsep.wasm?url';
+import ortWasmUrl from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url';
 import { lineFromSegments, type OcrLine } from './types';
 
 const base = new URL(import.meta.env.BASE_URL, self.location.origin).href;
@@ -38,9 +38,11 @@ async function init() {
   const m = manifest['v6-tiny'];
   service = new PaddleOcrService({
     model: { detection: base + m.det, recognition: base + m.rec, charactersDictionary: base + m.dict },
+    // nur WASM (siehe vite.config.ts): sonst versucht die Bibliothek WebGPU
+    session: { executionProviders: ['wasm'], graphOptimizationLevel: 'all' },
   } as any);
   await Promise.all([service.initialize(), zxingReady.catch(() => undefined)]);
-  const backend = (self.navigator as any).gpu ? 'webgpu/wasm' : 'wasm';
+  const backend = 'wasm';
   post({ type: 'ready', backend, ms: Math.round(performance.now() - t0) });
 }
 

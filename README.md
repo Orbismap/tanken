@@ -1,6 +1,7 @@
 # Orbis Tanken
 
 Orbis-App für Autofahrer (PWA): Tankbelege fotografieren, lokal per OCR auslesen, prüfen und auswerten – offline.
+Live: **https://tanken.maltee.dev** (auf dem Handy öffnen und „Zum Home-Bildschirm“ bzw. „App installieren“).
 Plan und Entscheidungen: [PLAN.md](PLAN.md) · OCR-Vergleich: [bench/RESULTS.md](bench/RESULTS.md)
 
 ## Entwicklung
@@ -11,7 +12,12 @@ pnpm dev        # legt vorher OCR-Modelle und den MapLibre-Worker in public/ (sc
 pnpm build      # Produktions-Build inkl. Service Worker
 pnpm check      # TypeScript
 pnpm bench      # OCR-Benchmark gegen demo/scans/expected.json (nur lokal vorhanden)
+pnpm run deploy # bauen und mit Wrangler nach Cloudflare (tanken.maltee.dev, siehe wrangler.jsonc)
 ```
+
+`pnpm run deploy` statt `pnpm deploy` (das ist ein eingebauter pnpm-Befehl). Cloudflare erlaubt höchstens 25 MiB pro
+Datei; deshalb nutzt die App die WASM-Variante von ONNX Runtime (14,8 MB) statt der WebGPU-Variante (29,5 MB).
+App-Icons: `node scripts/build-icons.mjs` erzeugt die PNGs aus `public/icon.svg`.
 
 ## Aufbau
 

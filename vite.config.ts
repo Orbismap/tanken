@@ -7,7 +7,7 @@ export default defineConfig({
     preact(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icon.svg'],
+      includeAssets: ['icon.svg', 'favicon.png', 'icons/*.png'],
       manifest: {
         name: 'Orbis Tanken',
         short_name: 'Tanken',
@@ -16,8 +16,16 @@ export default defineConfig({
         theme_color: '#0a0f18',
         background_color: '#0a0f18',
         display: 'standalone',
-        start_url: '.',
-        icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }],
+        id: '/',
+        scope: '/',
+        start_url: '/',
+        orientation: 'any',
+        icons: [
+          { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: 'icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+        ],
       },
       workbox: {
         globPatterns: ['**/*.{js,mjs,css,html,svg,woff2}'],
@@ -34,6 +42,11 @@ export default defineConfig({
       },
     }),
   ],
+  resolve: {
+    // Nur die WASM-Variante von ONNX Runtime: die WebGPU-Variante (JSEP) ist 29,5 MB groß und passt nicht
+    // unter die 25-MiB-Grenze pro Datei von Cloudflare. PP-OCRv6 tiny ist auf der CPU schnell genug.
+    alias: [{ find: /^onnxruntime-web$/, replacement: 'onnxruntime-web/wasm' }],
+  },
   worker: { format: 'es' },
   optimizeDeps: { exclude: ['onnxruntime-web', 'zxing-wasm'] },
 });
