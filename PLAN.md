@@ -97,3 +97,17 @@ Die MTS-K/Tankerkönig-Stammdaten enthalten alle ~15.000 deutschen Tankstellen m
 Koordinaten. Lokal mitgeliefert (oder einmalig geladen) könnte man das OCR-Ergebnis per
 Fuzzy-Match auf eine echte Station abbilden: PLZ + Straßenfragment genügen. Bonus: Koordinaten
 für die Karte und später Live-Preise derselben Station.
+
+## Orbis-App (2026-12-08)
+
+Tanken ist jetzt eine Orbis-App wie Wetter, Find und Bahn, im eigenen Repo Orbismap/tanken:
+- Preact + @preact/signals, Orbis-Menü (`OrbisHud`) mit Logo und App-Wechsler, Orbis-Tokens (dunkel als Standard).
+- Seiten: Belege, Beleg prüfen, Preise (eigene bezahlte Preise je Tankstelle, Favoriten, in der Nähe), Statistik
+  (Kennzahlen, Karte der Tankstellen, Literpreis-Verlauf, Ausgaben pro Monat, Verbrauch, häufigste Tankstellen).
+- Tankstellen = Belege mit gleicher PLZ + Straße. Koordinaten nur nach Zustimmung über Photon (OpenStreetMap);
+  dabei gehen nur Straße, PLZ, Ort raus. Eigener Standort bleibt im Browser.
+- Doppelt fotografierte Belege (gleiches Datum, Uhrzeit, Summe) zählen in Auswertungen nur einmal.
+- Verbrauch von voll bis voll zwischen zwei Belegen mit Kilometerstand; Abschnitte länger als eine Tankfüllung
+  (Reichweite nach dem Tanken, sonst 900 km) fallen raus, weil dann Belege fehlen.
+
+Später: Live-Preise (Tankerkönig), Tankstellen-Stammdaten statt Adresssuche, Fluent-Emoji-Icon wie die anderen Orbis-Apps.

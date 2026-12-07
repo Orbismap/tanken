@@ -1,0 +1,107 @@
+/* Materials: Liquid Glass imitation in three tiers. Loaded last (layer "materials") so it owns background, blur,
+   edge light and shadow of every floating surface. Colours come from the --g-* tokens (tokens.css).
+   Layer discipline (HIG): glass only on the functional layer; content inside panels sits on the dense tier. */
+@layer materials {
+  /* ---- tier 1: panel glass (sidebars, sheets, popovers, bars, dialogs) ---- */
+  .panel,
+  .sheet,
+  .popover,
+  .search,
+  .sc,
+  .toast,
+  .legend:not(.legend-compact),
+  .tooltip,
+  .cursor-tip {
+    background-color: var(--g-panel);
+    -webkit-backdrop-filter: var(--g-blur-panel);
+    backdrop-filter: var(--g-blur-panel);
+    border: 0;
+    box-shadow: inset 0 0 0 0.5px var(--g-rim), var(--g-shadow);
+  }
+  .panel { box-shadow: inset 0 0.5px 0 var(--g-edge), inset 0 0 0 0.5px var(--g-rim), var(--g-shadow); }
+  .popover, .search, .tooltip, .cursor-tip { background-color: var(--g-pop); }
+  .toast { box-shadow: inset 0 0 0 0.5px var(--g-rim), var(--g-shadow-sm); }
+  .panel { border-radius: var(--r-panel); }
+  .popover { border-radius: 18px; }
+  .search { border-radius: 26px; }
+  .sc { border-radius: 26px; }
+  .toast { border-radius: var(--r-round); }
+  .legend:not(.legend-compact) { border-radius: 20px; }
+  .timeline-idle { border-radius: var(--r-round); }
+  .tooltip { border-radius: 9px; box-shadow: inset 0 0 0 0.5px var(--g-rim), var(--g-shadow-sm); }
+  .sheet { border-radius: var(--r-sheet) var(--r-sheet) 0 0; box-shadow: inset 0 0.5px 0 var(--g-edge), inset 0 0 0 0.5px var(--g-rim), 0 -8px 24px rgba(0, 0, 0, 0.18); }
+
+  /* ---- tier 2: control glass (capsules, round buttons) ---- */
+  .iconbtn-solid,
+  .iconbtn-round,
+  .attr-btn,
+  .cap,
+  .compass-round {
+    background-color: var(--g-control);
+    -webkit-backdrop-filter: var(--g-blur-control);
+    backdrop-filter: var(--g-blur-control);
+    border: 0;
+    color: var(--text-1);
+    box-shadow: inset 0 0 0 0.5px var(--g-rim), var(--g-shadow-sm);
+  }
+
+  /* ---- tier 3: dense material for content inside panels ---- */
+  .dense, .lgroup, .setgroup {
+    background-color: var(--g-dense);
+    box-shadow: none;
+    border-radius: var(--r-inner);
+  }
+  .seg-opt[aria-checked='true'], .seg-opt[aria-checked='true']:hover, .ktab.is-active { background: var(--g-fill-active); box-shadow: none; }
+  .kbar, .lsearch, .cat-search, .field, .seg {
+    background-color: var(--g-fill);
+    border: 0;
+    box-shadow: none;
+  }
+
+  /* ---- fallbacks ---- */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .panel,
+  .sheet,
+  .popover,
+  .search,
+  .sc,
+  .toast,
+  .legend:not(.legend-compact),
+  .tooltip { background-color: var(--ink-1); background-image: none; }
+    .iconbtn-solid,
+  .iconbtn-round,
+  .attr-btn,
+  .cap,
+  .compass-round { background-color: color-mix(in srgb, var(--ink-1) 94%, var(--text-1)); background-image: none; }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .panel,
+  .sheet,
+  .popover,
+  .search,
+  .sc,
+  .toast,
+  .legend:not(.legend-compact),
+  .tooltip { background-color: color-mix(in srgb, var(--ink-1) 98%, transparent); background-image: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+    .iconbtn-solid,
+  .iconbtn-round,
+  .attr-btn,
+  .cap,
+  .compass-round { background-color: color-mix(in srgb, var(--ink-1) 96%, var(--text-1)); background-image: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  }
+  @media (prefers-contrast: more) {
+    .panel,
+  .sheet,
+  .popover,
+  .search,
+  .sc,
+  .toast,
+  .legend:not(.legend-compact),
+  .tooltip, .iconbtn-solid,
+  .iconbtn-round,
+  .attr-btn,
+  .cap,
+  .compass-round { background-color: var(--ink-1); background-image: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: inset 0 0 0 1px var(--text-3); }
+    :root { --text-2: var(--text-1); --text-3: var(--text-2); }
+  }
+}

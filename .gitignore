@@ -24,9 +24,9 @@ dist-ssr
 *.sw?
 bench/cache
 public/models
-public/fonts
 *.traineddata
 
 # Testbelege und daraus abgeleitete Daten nur lokal
 demo/
 bench/results/
+public/maplibre

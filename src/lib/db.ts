@@ -53,14 +53,30 @@ export interface ReceiptImage {
   height: number;
 }
 
+/** Was die App über eine Tankstelle zusätzlich weiß: Favorit und Koordinaten. Die Tankstelle selbst ergibt sich aus den Belegen. */
+export interface Place {
+  /** stationKey() der Tankstelle */
+  key: string;
+  favorite: 0 | 1;
+  lat: number | null;
+  lon: number | null;
+  /** Mit welcher Adresse zuletzt gesucht wurde; ändert sie sich, wird neu gesucht. */
+  query: string | null;
+  geocode: 'ok' | 'none' | null;
+}
+
 export const db = new Dexie('tanken') as Dexie & {
   receipts: EntityTable<Receipt, 'id'>;
   images: EntityTable<ReceiptImage, 'receiptId'>;
+  places: EntityTable<Place, 'key'>;
 };
 
 db.version(1).stores({
   receipts: '++id, status, date, createdAt, zip',
   images: 'receiptId',
+});
+db.version(2).stores({
+  places: 'key',
 });
 
 export const emptyFields = (): ReceiptFields => ({

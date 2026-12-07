@@ -1,26 +1,26 @@
-import { svelte } from '@sveltejs/vite-plugin-svelte';
+import preact from '@preact/preset-vite';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
   plugins: [
-    svelte(),
+    preact(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icon.svg', 'fonts/archivo-var.woff2'],
+      includeAssets: ['icon.svg'],
       manifest: {
-        name: 'Tanken – Belege & Preise',
+        name: 'Orbis Tanken',
         short_name: 'Tanken',
-        description: 'Tankbelege fotografieren, auslesen und auswerten – offline.',
+        description: 'Orbis Tanken: Tankbelege fotografieren, auslesen und auswerten.',
         lang: 'de',
-        theme_color: '#0D4F5C',
-        background_color: '#F3F5F4',
+        theme_color: '#0a0f18',
+        background_color: '#0a0f18',
         display: 'standalone',
         start_url: '.',
         icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,woff2}'],
+        globPatterns: ['**/*.{js,mjs,css,html,svg,woff2}'],
         globIgnores: ['models/**'],
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
         // OCR-Laufzeit und Modelle sind groß: beim ersten Laden zwischenspeichern, danach offline.

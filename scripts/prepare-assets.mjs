@@ -51,9 +51,6 @@ for (const [id, files] of Object.entries(MODELS)) {
 writeFileSync(join(pub, 'models', 'manifest.json'), JSON.stringify(manifest, null, 2));
 console.log('Assets bereit:', Object.keys(manifest).join(', '));
 
-// 2) Schrift (Archivo variabel, inkl. Breiten-Achse)
-mkdirSync(join(pub, 'fonts'), { recursive: true });
-copyFileSync(
-  join(root, 'node_modules/@fontsource-variable/archivo/files/archivo-latin-standard-normal.woff2'),
-  join(pub, 'fonts/archivo-var.woff2'),
-);
+// 2) MapLibre-Worker unverändert nach public/ (Vite würde ihn im Dev-Modus umschreiben und damit kaputt machen)
+mkdirSync(join(pub, 'maplibre'), { recursive: true });
+copyFileSync(join(root, 'node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs'), join(pub, 'maplibre/maplibre-gl-worker.mjs'));

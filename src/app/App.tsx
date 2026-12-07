@@ -1,0 +1,73 @@
+import { useEffect } from 'preact/hooks';
+import { signal } from '@preact/signals';
+import { HudMenu, HudRow, OrbisHud, useMenuShortcut } from '../ui/hud/OrbisHud';
+import { db } from '../lib/db';
+import { resumePending } from '../lib/pipeline';
+import { buildStations } from '../lib/stations';
+import { geocodeAllowed, geocodeStations } from '../lib/geocode';
+import { route, go } from './router';
+import { useLive } from './useLive';
+import { pickPhotos } from './capture';
+import { ocr, ocrLabel } from './ocrStatus';
+import { TkIcon } from './icons';
+import { Receipts } from '../routes/Receipts';
+import { Review } from '../routes/Review';
+import { Prices } from '../routes/Prices';
+import { Stats } from '../routes/Stats';
+
+const wide = () => window.matchMedia('(min-width: 720px)').matches;
+const dense = window.matchMedia('(pointer: fine)').matches;
+// Auf dem Desktop merkt sich die App, ob das Menü offen war; auf dem Handy startet es immer geschlossen.
+const menuOpen = signal(wide() && localStorage.getItem('tanken.menu') !== 'closed');
+
+function setMenu(open: boolean) {
+  menuOpen.value = open;
+  if (wide()) localStorage.setItem('tanken.menu', open ? 'open' : 'closed');
+}
+
+/** Auf dem Handy liegt das Menü über dem Inhalt: nach der Wahl wieder schließen. */
+function navigate(path: string) {
+  go(path);
+  if (!wide()) setMenu(false);
+}
+
+export function App() {
+  useMenuShortcut(() => setMenu(!menuOpen.value));
+  const receipts = useLive(() => db.receipts.toArray()).value ?? [];
+  const places = useLive(() => db.places.toArray()).value ?? [];
+
+  useEffect(() => void resumePending(), []);
+
+  // neue Tankstellen-Adressen nachschlagen, sobald erlaubt und online
+  const allowed = geocodeAllowed.value;
+  useEffect(() => {
+    if (!allowed) return;
+    const run = () => void geocodeStations(buildStations(receipts, places));
+    run();
+    window.addEventListener('online', run);
+    return () => window.removeEventListener('online', run);
+  }, [allowed, receipts.length, receipts.map((r) => r.updatedAt).join()]);
+
+  const r = route.value;
+  const toReview = receipts.filter((x) => x.status === 'draft').length;
+  const page = r.name === 'receipt' ? 'receipts' : r.name;
+
+  return (
+    <div class="tk" data-menu={menuOpen.value ? 'open' : 'closed'}>
+      <OrbisHud project="tanken" fixed open={menuOpen.value} onOpenChange={setMenu}>
+        <HudMenu label="Tanken" dense={dense}>
+          <HudRow icon={<TkIcon name="receipt" />} title="Belege" note={toReview ? `${toReview} zu prüfen` : undefined} page current={page === 'receipts'} onClick={() => navigate('/')} />
+          <HudRow icon={<TkIcon name="price" />} title="Preise" page current={page === 'prices'} onClick={() => navigate('/preise')} />
+          <HudRow icon={<TkIcon name="chart" />} title="Statistik" page current={page === 'stats'} onClick={() => navigate('/statistik')} />
+          <h2>Beleg hinzufügen</h2>
+          <HudRow icon={<TkIcon name="pump" />} title="Beleg fotografieren" onClick={() => pickPhotos('camera')} />
+          <HudRow icon={<TkIcon name="photos" />} title="Aus Fotos wählen" onClick={() => pickPhotos('gallery')} />
+          <p title={ocr.value.error}>{ocrLabel(ocr.value)}</p>
+        </HudMenu>
+      </OrbisHud>
+      <main class="tk-main">
+        {r.name === 'receipt' ? <Review key={r.id} id={r.id} /> : r.name === 'prices' ? <Prices /> : r.name === 'stats' ? <Stats /> : <Receipts />}
+      </main>
+    </div>
+  );
+}
