@@ -270,7 +270,7 @@ function LiveNearby({ kind, avg, pos }: { kind: Kind | null; avg: number | null;
         <p class="tk-hint">Keine Tankstellen mit Preis im Umkreis von 5 km.</p>
       ) : null}
       <p class="tk-hint tk-source">
-        Quelle: <a href="https://creativecommons.tankerkoenig.de" target="_blank" rel="noopener">Tankerkönig</a>, Daten der Markttransparenzstelle für Kraftstoffe (MTS-K), CC BY 4.0
+        Preise: <a href="https://creativecommons.tankerkoenig.de" target="_blank" rel="noopener">Tankerkönig</a>, <abbr title="Markttransparenzstelle für Kraftstoffe">MTS-K</abbr>, CC BY 4.0
       </p>
     </section>
   );
