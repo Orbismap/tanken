@@ -8,6 +8,7 @@ import { db, type OsmSuggestion, type Receipt } from './db';
 import { geocodeAllowed } from './geocode';
 import { score, similar } from './learn';
 import { addressLine, stationKey } from './stations';
+import { isHidden } from './visibility';
 
 type Candidate = OsmSuggestion & { points: number };
 
@@ -123,7 +124,8 @@ export async function checkStationsOnline() {
   busy = true;
   try {
     const todo = await db.receipts.filter((r) => r.status === 'draft' && r.osmChecked == null && !!(r.stationName || r.street)).toArray();
-    for (const r of todo) if (!(await checkOne(r))) break;
+    // im Hintergrund nicht schreiben, später weiter
+    for (const r of todo) if (isHidden() || !(await checkOne(r))) break;
   } finally {
     busy = false;
   }

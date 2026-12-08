@@ -6,6 +6,7 @@ import { resumePending } from '../lib/pipeline';
 import { buildStations } from '../lib/stations';
 import { geocodeAllowed, geocodeStations } from '../lib/geocode';
 import { checkStationsOnline } from '../lib/osm';
+import { isHidden, onVisibility } from '../lib/visibility';
 import { route, go, navDir } from './router';
 import { ActionMenuHost } from '../components/ActionMenu';
 import { ToastHost } from '../components/Toast';
@@ -43,19 +44,34 @@ export function App() {
   const receipts = useLive(() => db.receipts.toArray()).value ?? [];
   const places = useLive(() => db.places.toArray()).value ?? [];
 
-  useEffect(() => void resumePending(), []);
+  // Offene Belege fortsetzen, sobald diese Instanz zum ersten Mal sichtbar ist
+  useEffect(() => {
+    let done = false;
+    const resume = () => {
+      if (done || isHidden()) return;
+      done = true;
+      void resumePending();
+    };
+    resume();
+    return onVisibility(resume);
+  }, []);
 
   // neue Tankstellen-Adressen nachschlagen, sobald erlaubt und online
   const allowed = geocodeAllowed.value;
   useEffect(() => {
     if (!allowed) return;
     const run = () => {
+      if (isHidden()) return;
       void geocodeStations(buildStations(receipts, places));
       void checkStationsOnline();
     };
     run();
     window.addEventListener('online', run);
-    return () => window.removeEventListener('online', run);
+    const off = onVisibility(run);
+    return () => {
+      window.removeEventListener('online', run);
+      off();
+    };
   }, [allowed, receipts.length, receipts.map((r) => r.updatedAt).join()]);
 
   const r = route.value;

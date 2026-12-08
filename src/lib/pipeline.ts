@@ -11,6 +11,7 @@ import { mergeTse } from './extract/merge';
 import { findDuplicate } from './stations';
 import { FIELDS } from './fields';
 import { applyLearnedStation } from './learn';
+import { isHidden, onVisibility } from './visibility';
 
 const queue: number[] = [];
 let held = false;
@@ -27,6 +28,9 @@ function printed<T extends Record<string, unknown>>(f: T) {
   return rest;
 }
 let running = false;
+
+// Im Hintergrund wird kein neuer Beleg angefangen; zurück in der App geht es weiter
+onVisibility(() => void run());
 
 export async function addPhotos(files: FileList | Blob[]): Promise<number[]> {
   const ids: number[] = [];
@@ -96,10 +100,10 @@ export function enqueue(id: number) {
 }
 
 async function run() {
-  if (running || held) return;
+  if (running || held || isHidden()) return;
   running = true;
   try {
-    while (queue.length && !held) {
+    while (queue.length && !held && !isHidden()) {
       const id = queue.shift()!;
       await processOne(id);
     }

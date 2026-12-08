@@ -6,6 +6,7 @@
 import { signal } from '@preact/signals';
 import { db } from './db';
 import { addressLine, type Station } from './stations';
+import { isHidden } from './visibility';
 
 const KEY = 'tanken.geocode';
 export const geocodeAllowed = signal(localStorage.getItem(KEY) === '1');
@@ -43,6 +44,7 @@ export async function geocodeStations(stations: Station[]) {
   geocodeBusy.value = true;
   try {
     for (const s of todo) {
+      if (isHidden()) break; // im Hintergrund nicht schreiben, später weiter
       const q = queryOf(s)!;
       let hit: { lat: number; lon: number } | null = null;
       try {
