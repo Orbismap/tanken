@@ -10,6 +10,7 @@ import { parseTseQr } from './extract/tse';
 import { mergeTse } from './extract/merge';
 import { findDuplicate } from './stations';
 import { FIELDS } from './fields';
+import { applyLearnedStation } from './learn';
 
 const queue: number[] = [];
 let held = false;
@@ -114,6 +115,7 @@ export async function reextractDrafts() {
     if (!r.ocr) continue;
     const ext = mergeTse(extractReceipt(r.ocr.lines), r.tse);
     await db.receipts.update(r.id!, { ...printed(fieldsFromExtraction(ext)), updatedAt: Date.now() });
+    await applyLearnedStation(r.id!);
   }
   return drafts.length;
 }
@@ -132,6 +134,7 @@ async function processOne(id: number) {
       status: 'draft',
       updatedAt: Date.now(),
     });
+    await applyLearnedStation(id);
     const r = await db.receipts.get(id);
     if (r) await mergeIfDuplicate(r);
   } catch (e: any) {
