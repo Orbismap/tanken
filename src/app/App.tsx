@@ -10,6 +10,7 @@ import { useLive } from './useLive';
 import { pickPhotos } from './capture';
 import { ocr, ocrLabel } from './ocrStatus';
 import { TkIcon } from './icons';
+import { TabBar } from './TabBar';
 import { Receipts } from '../routes/Receipts';
 import { Review } from '../routes/Review';
 import { Prices } from '../routes/Prices';
@@ -53,7 +54,7 @@ export function App() {
   const page = r.name === 'receipt' ? 'receipts' : r.name;
 
   return (
-    <div class="tk" data-menu={menuOpen.value ? 'open' : 'closed'}>
+    <div class="tk" data-route={r.name} data-menu={menuOpen.value ? 'open' : 'closed'}>
       <OrbisHud project="tanken" fixed open={menuOpen.value} onOpenChange={setMenu}>
         <HudMenu label="Tanken" dense={dense}>
           <HudRow icon={<TkIcon name="receipt" />} title="Belege" note={toReview ? `${toReview} zu prüfen` : undefined} page current={page === 'receipts'} onClick={() => navigate('/')} />
@@ -68,6 +69,7 @@ export function App() {
       <main class="tk-main">
         {r.name === 'receipt' ? <Review key={r.id} id={r.id} /> : r.name === 'prices' ? <Prices /> : r.name === 'stats' ? <Stats /> : <Receipts />}
       </main>
+      <TabBar badge={toReview} />
     </div>
   );
 }

@@ -17,6 +17,8 @@ pnpm run deploy # bauen und mit Wrangler nach Cloudflare (tanken.maltee.dev, sie
 
 `pnpm run deploy` statt `pnpm deploy` (das ist ein eingebauter pnpm-Befehl). Cloudflare erlaubt höchstens 25 MiB pro
 Datei; deshalb nutzt die App die WASM-Variante von ONNX Runtime (14,8 MB) statt der WebGPU-Variante (29,5 MB).
+Jeder Push auf `main` deployt automatisch (`.github/workflows/deploy.yml`). Dafür braucht das Repo die Secrets
+`CLOUDFLARE_API_TOKEN` (Vorlage „Edit Cloudflare Workers“) und `CLOUDFLARE_ACCOUNT_ID`.
 App-Icons: `node scripts/build-icons.mjs` erzeugt die PNGs aus `public/icon.svg`.
 
 ## Aufbau

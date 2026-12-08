@@ -286,3 +286,59 @@ a { color: var(--limb); }
 .tk-table tbody th .tk-sub { font-weight: 400; }
 .tk-table .num { text-align: right; white-space: nowrap; }
 .tk-table tr:last-child > * { border-bottom: 0; }
+
+/* ---------- Untere Leiste (nur Handy) ---------- */
+.tk-tabbar { display: none; }
+@media (max-width: 719px) {
+  :root[data-app='tanken'] { --tabbar-h: 64px; }
+  .tk-tabbar {
+    position: fixed;
+    z-index: 20;
+    left: calc(env(safe-area-inset-left) + 12px);
+    right: calc(env(safe-area-inset-right) + 12px);
+    bottom: calc(max(env(safe-area-inset-bottom) - 10px, 0px) + 12px);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    pointer-events: none;
+  }
+  .tk-tabs, .tk-tab-action {
+    pointer-events: auto;
+    background: var(--g-control);
+    box-shadow: inset 0 0.5px 0 var(--g-edge), inset 0 0 0 0.5px var(--g-rim), var(--g-shadow);
+    -webkit-backdrop-filter: var(--g-blur-control);
+    backdrop-filter: var(--g-blur-control);
+  }
+  .tk-tabs { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; height: var(--tabbar-h); padding: 4px; border-radius: calc(var(--tabbar-h) / 2); }
+  .tk-tab {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    border-radius: calc((var(--tabbar-h) - 8px) / 2);
+    color: var(--text-2); font-size: 0.6875rem; font-weight: 600; line-height: 1.1; text-decoration: none;
+    transition: background 180ms var(--ease), color 180ms var(--ease);
+  }
+  .tk-tab[aria-current='page'] { background: var(--limb-quiet); color: var(--limb); }
+  .tk-tab:active { transform: scale(0.96); }
+  .tk-tab:focus-visible, .tk-tab-action:focus-visible { outline: 2px solid var(--limb); outline-offset: 2px; }
+  .tk-tab-icon { position: relative; display: grid; place-items: center; }
+  .tk-tab-badge {
+    position: absolute; top: -5px; left: calc(100% - 6px);
+    min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px;
+    background: var(--limb); color: var(--on-limb); font-size: 0.6875rem; font-weight: 700; line-height: 17px; text-align: center;
+    box-shadow: 0 0 0 2px var(--ink-1);
+  }
+  .tk-tab-action {
+    flex: none; display: grid; place-items: center;
+    width: var(--tabbar-h); height: var(--tabbar-h); border-radius: 50%;
+    background: var(--limb); color: var(--on-limb);
+    transition: transform 120ms var(--ease);
+  }
+  .tk-tab-action:active { transform: scale(0.94); }
+  .tk-tab-action:disabled { opacity: 0.6; }
+
+  /* Platz für die Leiste; die Belegliste behält nur den Galerie-Knopf, die Kamera sitzt unten rechts */
+  .tk:not([data-route='receipt']) .tk-main { padding-bottom: calc(env(safe-area-inset-bottom) + var(--tabbar-h) + 32px); }
+  .tk-dock { bottom: calc(max(env(safe-area-inset-bottom) - 10px, 0px) + var(--tabbar-h) + 24px); }
+  .tk-dock .tk-btn-primary { display: none; }
+  .tk-dock .tk-hide-narrow { display: inline; }
+}
+@media (prefers-reduced-motion: reduce) { .tk-tab, .tk-tab-action { transition: none; } }
