@@ -1,8 +1,16 @@
 /**
- * Kleinigkeiten, damit sich die Web-App wie eine App anfühlt: kurzes Vibrieren als Rückmeldung,
+ * Kleinigkeiten, damit sich die Web-App wie eine App anfühlt: kein Zoomen der Seite, kurzes Vibrieren als Rückmeldung,
  * Gesten für Listenzeilen (lange drücken = Menü, nach links wischen = löschen).
  */
 import { useRef } from 'preact/hooks';
+
+/**
+ * Zwei-Finger-Zoom der ganzen Seite abfangen. Viewport-Angabe und touch-action reichen nicht: Samsung Internet
+ * zoomt trotzdem. Die Karte zoomt weiter, sie wertet die Berührungen selbst aus.
+ */
+export function blockPageZoom() {
+  document.addEventListener('touchmove', (e) => e.touches.length > 1 && e.preventDefault(), { passive: false });
+}
 
 /** Kurzes Antippen des Vibrationsmotors (Android); auf iOS ohne Wirkung. */
 export function haptic(ms = 10) {
