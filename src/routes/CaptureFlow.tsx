@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { db, type Receipt } from '../lib/db';
 import { when } from '../lib/stations';
-import { closeFlow, flow, saving } from '../app/capture';
+import { closeFlow, flow, pickPhotos, type Shot } from '../app/capture';
 import { go } from '../app/router';
 import { useLive } from '../app/useLive';
 import { TkIcon } from '../app/icons';
@@ -23,14 +23,15 @@ export function CaptureFlow() {
   if (!f) return null;
   return (
     <div class="tk-flow" role="dialog" aria-modal="true" aria-label="Beleg erfassen">
-      <Numbers id={f.id} step={f.step} />
+      <Numbers key={f.shots[f.index]!.key} shot={f.shots[f.index]!} step={f.step} index={f.index} total={f.shots.length} />
     </div>
   );
 }
 
 /* ---------------- Kilometerstand und Reichweite ---------------- */
 
-function Numbers({ id, step }: { id: number | null; step: 'km' | 'range' }) {
+function Numbers({ shot, step, index, total }: { shot: Shot; step: 'km' | 'range'; index: number; total: number }) {
+  const id = shot.id;
   const receipt = useLive(async () => (id != null ? db.receipts.get(id) : undefined), [id]).value;
   const thumb = useLive(async () => (id != null ? (await db.images.get(id))?.thumb : undefined), [id]).value;
   const others = useLive(() => db.receipts.toArray(), []).value ?? [];
@@ -51,22 +52,31 @@ function Numbers({ id, step }: { id: number | null; step: 'km' | 'range' }) {
     if (receipt.fullTank === false) setFull(false);
   }, [receipt]);
 
+  const setStep = (s: 'km' | 'range') => {
+    if (flow.value) flow.value = { ...flow.value, step: s };
+  };
+  const more = index + 1 < total;
+
   const value = step === 'km' ? km : range;
   const setValue = step === 'km' ? setKm : setRange;
   const max = step === 'km' ? 7 : 4;
 
   async function save(patch: Partial<Receipt>) {
-    const rid = id ?? (await saving);
+    const rid = id ?? (await shot.saving);
     if (rid != null) await db.receipts.update(rid, { ...patch, updatedAt: Date.now() });
   }
   async function next() {
     if (step === 'km') {
       await save({ odometerKm: km ? Number(km) : null });
-      flow.value = { step: 'range', id: flow.value?.id ?? id };
+      setStep('range');
     } else {
       await save({ rangeAfter: range ? Number(range) : null, fullTank: full });
-      closeFlow();
-      go('/');
+      const f = flow.value;
+      if (f && f.index + 1 < f.shots.length) flow.value = { ...f, index: f.index + 1, step: 'km' };
+      else {
+        closeFlow();
+        go('/');
+      }
     }
   }
 
@@ -93,11 +103,11 @@ function Numbers({ id, step }: { id: number | null; step: 'km' | 'range' }) {
     <div class="tk-num">
       <header class="tk-num-top">
         {step === 'km' ? (
-          <button type="button" class="tk-round" onClick={closeFlow} aria-label="Später eintragen">
+          <button type="button" class="tk-round" onClick={closeFlow} aria-label={total > 1 ? 'Alle später eintragen' : 'Später eintragen'}>
             <TkIcon name="close" />
           </button>
         ) : (
-          <button type="button" class="tk-round" onClick={() => (flow.value = { step: 'km', id: flow.value?.id ?? id })} aria-label="Zurück zum Kilometerstand">
+          <button type="button" class="tk-round" onClick={() => setStep('km')} aria-label="Zurück zum Kilometerstand">
             <TkIcon name="back" />
           </button>
         )}
@@ -105,7 +115,10 @@ function Numbers({ id, step }: { id: number | null; step: 'km' | 'range' }) {
           <i class="is-on" />
           <i class={step === 'range' ? 'is-on' : ''} />
         </div>
-        <span class="tk-sub num">{step === 'km' ? '1 von 2' : '2 von 2'}</span>
+        <span class="tk-sub num">{total > 1 ? `Beleg ${index + 1} von ${total}` : step === 'km' ? '1 von 2' : '2 von 2'}</span>
+        <button type="button" class="tk-round" onClick={() => pickPhotos('camera')} aria-label="Noch einen Beleg fotografieren">
+          <TkIcon name="camera" />
+        </button>
       </header>
 
       <div class="tk-num-q">
@@ -169,7 +182,7 @@ function Numbers({ id, step }: { id: number | null; step: 'km' | 'range' }) {
           0
         </button>
         <button type="button" class="is-go" onClick={next}>
-          {step === 'km' ? (value ? 'Weiter' : 'Später') : 'Fertig'}
+          {step === 'km' ? (value ? 'Weiter' : 'Später') : more ? 'Nächster' : 'Fertig'}
         </button>
       </div>
     </div>

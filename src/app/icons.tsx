@@ -11,6 +11,7 @@ const PATHS = {
   back: 'M12.5 4.5L7 10l5.5 5.5',
   close: 'M5 5l10 10M15 5L5 15',
   check: 'M4.5 10.5l3.5 3.5 7.5-8',
+  camera: 'M3.5 6.5h3l1.5-2h4l1.5 2h3a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1zM10 13.75a2.75 2.75 0 1 0 0-5.5 2.75 2.75 0 0 0 0 5.5z',
 } as const;
 
 export type TkIconName = keyof typeof PATHS;
