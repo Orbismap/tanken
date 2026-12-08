@@ -9,6 +9,7 @@ import { Icon } from '../ui/icons/Icon';
 import { PhotoOverlay } from '../components/PhotoOverlay';
 import { PumpPrice } from '../components/PumpPrice';
 import { needles, tightBoxes } from '../lib/marks';
+import { findDuplicate } from '../lib/stations';
 
 type Form = Partial<Record<FieldKey, string>>;
 
@@ -98,6 +99,9 @@ export function Review({ id }: { id: number }) {
     const patch: Partial<Receipt> = { status: 'confirmed', updatedAt: Date.now(), boxes };
     for (const f of FIELDS) (patch as Record<string, unknown>)[f.key] = parse(f, form[f.key]);
     await db.receipts.update(id, patch);
+    // Datum oder Summe korrigiert: noch einmal auf Doppelte prüfen
+    const saved = await db.receipts.get(id);
+    if (saved && !saved.keepDuplicate) await db.receipts.update(id, { duplicateOf: await findDuplicate(saved) });
     setSaving(false);
     // aus dem Prüfstapel gekommen: dorthin zurück, solange noch etwas offen ist
     const open = await db.receipts.where('status').anyOf('draft', 'error').count();
@@ -123,16 +127,17 @@ export function Review({ id }: { id: number }) {
 
   return (
     <div class="tk-review">
-      <header class="tk-head tk-head-row">
-        <a href={receipt.status === 'confirmed' ? '#/' : `#/pruefen/${id}`} class="tk-back">
-          <Icon name="chevron-left" />
-          {receipt.status === 'confirmed' ? 'Belege' : 'Prüfen'}
-        </a>
-        <h1>{receipt.status === 'confirmed' ? 'Beleg' : 'Beleg prüfen'}</h1>
-      </header>
 
       <div class="tk-review-grid">
         <section class="tk-review-photo" aria-label="Foto mit erkannten Textstellen">
+          <header class="tk-head tk-head-row">
+            <a href={receipt.status === 'confirmed' ? '#/' : `#/pruefen/${id}`} class="tk-back">
+              <Icon name="chevron-left" />
+              {receipt.status === 'confirmed' ? 'Belege' : 'Prüfen'}
+            </a>
+            <h1>{receipt.status === 'confirmed' ? 'Beleg' : 'Beleg prüfen'}</h1>
+          </header>
+          <div class="tk-review-photo-box">
           {image && (
             <PhotoOverlay
               blob={image.photo}
@@ -150,6 +155,7 @@ export function Review({ id }: { id: number }) {
               Text wird erkannt …
             </div>
           )}
+          </div>
         </section>
 
         <form class="tk-review-form" onSubmit={save}>

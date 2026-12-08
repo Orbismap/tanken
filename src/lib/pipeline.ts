@@ -8,6 +8,7 @@ import { recognize } from './ocr/client';
 import { extractReceipt } from './extract/receipt';
 import { parseTseQr } from './extract/tse';
 import { mergeTse } from './extract/merge';
+import { findDuplicate } from './stations';
 
 const queue: number[] = [];
 
@@ -94,6 +95,8 @@ async function processOne(id: number) {
       status: 'draft',
       updatedAt: Date.now(),
     });
+    const r = await db.receipts.get(id);
+    if (r) await db.receipts.update(id, { duplicateOf: await findDuplicate(r) });
   } catch (e: any) {
     await db.receipts.update(id, { status: 'error', error: String(e?.message ?? e), updatedAt: Date.now() });
   }

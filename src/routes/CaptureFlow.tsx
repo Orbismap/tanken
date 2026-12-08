@@ -1,11 +1,11 @@
 /**
- * Erfassen in drei Schritten, alles mit einer Hand: Sucher, Kilometerstand, Reichweite.
+ * Nach dem Foto, alles mit einer Hand: Kilometerstand, dann Reichweite.
  * Liegt als Vollbild über der App; der Beleg ist schon nach dem Auslösen gespeichert.
  */
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { db, type Receipt } from '../lib/db';
 import { when } from '../lib/stations';
-import { adding, closeFlow, flow, pickPhotos, savePhotos } from '../app/capture';
+import { closeFlow, flow } from '../app/capture';
 import { go } from '../app/router';
 import { useLive } from '../app/useLive';
 import { TkIcon } from '../app/icons';
@@ -23,130 +23,7 @@ export function CaptureFlow() {
   if (!f) return null;
   return (
     <div class="tk-flow" role="dialog" aria-modal="true" aria-label="Beleg erfassen">
-      {f.step === 'camera' ? <Camera /> : <Numbers id={f.id} step={f.step} />}
-    </div>
-  );
-}
-
-/* ---------------- Sucher ---------------- */
-
-/** Rahmen für den Zettel, in Anteilen des sichtbaren Bilds (muss zu .tk-cam-frame passen). */
-const FRAME = { left: 0.08, right: 0.08, top: 0.1, bottom: 0.2 };
-/** Beim Zuschneiden etwas Rand lassen, falls der Zettel übersteht */
-const SLACK = 0.04;
-
-function Camera() {
-  const video = useRef<HTMLVideoElement>(null);
-  const [stream, setStream] = useState<MediaStream | null>(null);
-  const [failed, setFailed] = useState<string | null>(null);
-  const [torch, setTorch] = useState<boolean | null>(null);
-  const [frozen, setFrozen] = useState(false);
-
-  useEffect(() => {
-    let s: MediaStream | null = null;
-    let cancelled = false;
-    navigator.mediaDevices
-      .getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 3840 }, height: { ideal: 2160 } } })
-      .then((st) => {
-        if (cancelled) return st.getTracks().forEach((t) => t.stop());
-        s = st;
-        setStream(st);
-        if (video.current) video.current.srcObject = st;
-        const caps = st.getVideoTracks()[0]?.getCapabilities?.() as { torch?: boolean } | undefined;
-        if (caps?.torch) setTorch(false);
-      })
-      .catch((e: DOMException) => setFailed(e.name === 'NotAllowedError' ? 'denied' : 'unavailable'));
-    return () => {
-      cancelled = true;
-      s?.getTracks().forEach((t) => t.stop());
-    };
-  }, []);
-
-  async function toggleTorch() {
-    const track = stream?.getVideoTracks()[0];
-    if (!track || torch === null) return;
-    await track.applyConstraints({ advanced: [{ torch: !torch } as MediaTrackConstraintSet] }).catch(() => undefined);
-    setTorch(!torch);
-  }
-
-  async function shoot() {
-    const v = video.current;
-    if (!v || !v.videoWidth || adding.value) return;
-    v.pause();
-    setFrozen(true);
-    // Ausschnitt des Rahmens im Videobild: das Video füllt die Fläche (object-fit: cover)
-    const vw = v.videoWidth;
-    const vh = v.videoHeight;
-    const ew = v.clientWidth;
-    const eh = v.clientHeight;
-    const scale = Math.max(ew / vw, eh / vh);
-    const ox = (vw * scale - ew) / 2;
-    const oy = (vh * scale - eh) / 2;
-    const toVideo = (x: number, y: number) => [(x + ox) / scale, (y + oy) / scale] as const;
-    const [x0, y0] = toVideo(ew * Math.max(0, FRAME.left - SLACK), eh * Math.max(0, FRAME.top - SLACK));
-    const [x1, y1] = toVideo(ew * (1 - Math.max(0, FRAME.right - SLACK)), eh * (1 - Math.max(0, FRAME.bottom - SLACK)));
-    const w = Math.round(Math.min(vw, x1) - Math.max(0, x0));
-    const h = Math.round(Math.min(vh, y1) - Math.max(0, y0));
-    const canvas = document.createElement('canvas');
-    canvas.width = w;
-    canvas.height = h;
-    canvas.getContext('2d')!.drawImage(v, Math.max(0, x0), Math.max(0, y0), w, h, 0, 0, w, h);
-    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/jpeg', 0.92));
-    stream?.getTracks().forEach((t) => t.stop());
-    if (blob) await savePhotos([blob]);
-  }
-
-  if (failed) {
-    return (
-      <div class="tk-cam tk-cam-failed">
-        <button type="button" class="tk-cam-btn tk-cam-close" onClick={closeFlow} aria-label="Schließen">
-          <TkIcon name="close" />
-        </button>
-        <div>
-          <h2>{failed === 'denied' ? 'Kein Zugriff auf die Kamera' : 'Kamera nicht verfügbar'}</h2>
-          <p>{failed === 'denied' ? 'Du kannst ihn in den Browser-Einstellungen freigeben oder die Kamera des Handys nehmen.' : 'Nimm die Kamera des Handys oder ein Foto aus der Galerie.'}</p>
-          <div class="tk-cam-alt">
-            <button type="button" class="tk-btn tk-btn-primary" onClick={() => pickPhotos('camera')}>
-              <TkIcon name="pump" />
-              Kamera des Handys
-            </button>
-            <button type="button" class="tk-btn" onClick={() => pickPhotos('gallery')}>
-              <TkIcon name="photos" />
-              Galerie
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div class="tk-cam">
-      <video ref={video} class="tk-cam-video" autoplay playsInline muted />
-      <div class="tk-cam-frame" aria-hidden="true">
-        <i /> <i /> <i /> <i />
-      </div>
-      <p class="tk-cam-hint" role="status">
-        {frozen ? 'Wird gespeichert …' : stream ? 'Zettel in den Rahmen' : 'Kamera startet …'}
-      </p>
-      <div class="tk-cam-bar">
-        <button type="button" class="tk-cam-btn" onClick={() => pickPhotos('gallery')} aria-label="Foto aus der Galerie">
-          <TkIcon name="photos" size={22} />
-        </button>
-        <button type="button" class="tk-shutter" onClick={shoot} disabled={!stream || frozen} aria-label="Auslösen">
-          <i />
-        </button>
-        {torch !== null ? (
-          <button type="button" class="tk-cam-btn" aria-pressed={torch} onClick={toggleTorch} aria-label={torch ? 'Licht aus' : 'Licht an'}>
-            <TkIcon name="flash" size={22} filled={torch} />
-          </button>
-        ) : (
-          <span class="tk-cam-btn is-ghost" />
-        )}
-      </div>
-      <button type="button" class="tk-cam-btn tk-cam-close" onClick={closeFlow} aria-label="Schließen">
-        <TkIcon name="close" />
-      </button>
+      <Numbers id={f.id} step={f.step} />
     </div>
   );
 }

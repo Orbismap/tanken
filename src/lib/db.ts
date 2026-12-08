@@ -44,6 +44,10 @@ export interface Receipt extends ReceiptFields {
   tse: TseData | null;
   /** Beim Erfassen angegeben; false = nur nachgetankt (zählt nicht als Messpunkt für den Verbrauch) */
   fullTank?: boolean | null;
+  /** Gleicher Beleg schon vorhanden (gleiches Datum, gleiche Uhrzeit, gleiche Summe): dessen id */
+  duplicateOf?: number | null;
+  /** Nutzer hat „Behalten“ gewählt: nicht mehr als doppelt melden */
+  keepDuplicate?: boolean;
   error?: string;
 }
 

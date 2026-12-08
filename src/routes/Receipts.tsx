@@ -85,7 +85,7 @@ export function Receipts() {
                   </span>
                   <span class="tk-receipt-nums">
                     {r.status === 'draft' && <span class="tk-sum num">{eur(r.total)}</span>}
-                    <span class={r.status === 'processing' ? 'tk-flag is-wait' : 'tk-flag'}>{r.status === 'processing' ? 'gleich' : 'prüfen'}</span>
+                    <span class={r.status === 'processing' ? 'tk-flag is-wait' : r.duplicateOf != null ? 'tk-flag is-dup' : 'tk-flag'}>{r.status === 'processing' ? 'gleich' : r.duplicateOf != null ? 'doppelt' : 'prüfen'}</span>
                   </span>
                 </a>
               </li>

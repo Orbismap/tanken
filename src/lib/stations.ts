@@ -26,12 +26,24 @@ export const usable = (r: Receipt) => (r.status === 'confirmed' || r.status === 
  * Zählbare Belege ohne Doppelte: derselbe Beleg zweimal fotografiert hat gleiches Datum, gleiche Uhrzeit und gleiche Summe.
  * Behalten wird der geprüfte bzw. zuerst angelegte.
  */
+/** Schlüssel, an dem ein doppelt fotografierter Beleg zu erkennen ist; null, wenn dafür Angaben fehlen. */
+export const duplicateKey = (r: Pick<Receipt, 'date' | 'time' | 'total'>) => (r.date && r.time && r.total != null ? `${r.date}|${r.time.slice(0, 5)}|${r.total}` : null);
+
+/** Ein anderer Beleg mit demselben Schlüssel (der geprüfte bzw. ältere). */
+export async function findDuplicate(r: Receipt): Promise<number | null> {
+  const k = duplicateKey(r);
+  if (!k || !r.date) return null;
+  const same = await db.receipts.where('date').equals(r.date).toArray();
+  const other = same.filter((x) => x.id !== r.id && x.status !== 'error' && x.status !== 'processing' && duplicateKey(x) === k && !x.duplicateOf).sort((a, b) => (a.status === 'confirmed' ? -1 : 0) - (b.status === 'confirmed' ? -1 : 0) || a.createdAt - b.createdAt)[0];
+  return other?.id ?? null;
+}
+
 export function countable(receipts: Receipt[]): Receipt[] {
   const seen = new Set<string>();
   const order = [...receipts].filter(usable).sort((a, b) => (a.status === b.status ? a.createdAt - b.createdAt : a.status === 'confirmed' ? -1 : 1));
   return order.filter((r) => {
-    if (!r.date || !r.time || r.total == null) return true;
-    const k = `${r.date}|${r.time.slice(0, 5)}|${r.total}`;
+    const k = duplicateKey(r);
+    if (!k) return true;
     if (seen.has(k)) return false;
     seen.add(k);
     return true;

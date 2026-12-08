@@ -1,22 +1,20 @@
 /**
- * Erfassen: Sucher in der App → Foto speichern → Kilometerstand → Reichweite → fertig.
+ * Erfassen: Kamera des Handys → Foto speichern → Kilometerstand → Reichweite → fertig.
  * Die Texterkennung läuft danach im Hintergrund; geprüft wird später im Prüfstapel.
+ * Kein eigener Sucher: der Browser bekommt nur Videobilder, die Kamera-App macht schärfere Fotos (Fokus, Mehrbild-Verarbeitung).
  */
 import { signal } from '@preact/signals';
 import { addPhotos } from '../lib/pipeline';
 import { go } from './router';
 
-export type Flow = { step: 'camera' } | { step: 'km' | 'range'; id: number };
+export type Flow = { step: 'km' | 'range'; id: number };
 
 export const flow = signal<Flow | null>(null);
 export const adding = signal(false);
 
-const hasCamera = () => !!navigator.mediaDevices?.getUserMedia;
-
-/** Kamera-Knopf: eigener Sucher, sonst die Kamera des Systems. */
+/** Kamera-Knopf: öffnet die Kamera des Handys, danach Kilometerstand und Reichweite. */
 export function startCapture() {
-  if (hasCamera()) flow.value = { step: 'camera' };
-  else pickPhotos('camera');
+  pickPhotos('camera');
 }
 
 export function closeFlow() {

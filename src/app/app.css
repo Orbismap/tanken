@@ -152,10 +152,20 @@ a { color: var(--limb); }
 /* ---------- Beleg prüfen ---------- */
 .tk-review { max-width: 1240px; margin: 0 auto; }
 .tk-review-grid { display: grid; gap: var(--s-4); }
-.tk-review-photo { position: sticky; top: calc(env(safe-area-inset-top) + var(--hud-edge) + var(--hud-mini-h) + var(--s-2)); z-index: 2; height: 38dvh; }
+/* Handy: Kopf und Foto kleben zusammen oben; die Fläche ist deckend, damit keine Felder durchscheinen */
+.tk-review-photo {
+  --above: calc(env(safe-area-inset-top) + var(--hud-edge) + var(--hud-mini-h) + var(--s-4));
+  position: sticky; top: 0; z-index: 2;
+  margin: calc(-1 * var(--above)) calc(-1 * var(--s-4)) 0;
+  padding: var(--above) var(--s-4) var(--s-2);
+  background: var(--ink-0);
+}
+.tk-review-photo .tk-head { margin-bottom: var(--s-3); }
+.tk-review-photo-box { position: relative; height: 38dvh; }
 @media (min-width: 1000px) {
   .tk-review-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
-  .tk-review-photo { top: var(--s-4); height: calc(100dvh - 2 * var(--s-4)); }
+  .tk-review-photo { top: var(--s-4); display: flex; flex-direction: column; height: calc(100dvh - 2 * var(--s-4)); margin: 0; padding: 0; background: none; }
+  .tk-review-photo-box { flex: 1; height: auto; min-height: 0; }
 }
 .tk-photo-frame { position: relative; height: 100%; border-radius: var(--r-panel); overflow: hidden; background: #05080d; }
 .tk-photo-scroll { height: 100%; overflow: auto; overscroll-behavior: contain; }
@@ -348,33 +358,9 @@ a { color: var(--limb); }
 }
 @media (prefers-reduced-motion: reduce) { .tk-tab, .tk-tab-action { transition: none; } }
 
-/* ---------- Erfassen: Sucher, Kilometerstand, Reichweite ---------- */
+/* ---------- Erfassen: Kilometerstand, Reichweite ---------- */
 .tk-noscroll, .tk-noscroll body { overflow: hidden; }
 .tk-flow { position: fixed; inset: 0; z-index: 60; background: var(--ink-0); color: var(--text-1); }
-
-.tk-cam { position: absolute; inset: 0; background: #000; overflow: hidden; color: #fff; }
-.tk-cam-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-/* Rahmen: gleiche Anteile wie FRAME in CaptureFlow.tsx */
-.tk-cam-frame { position: absolute; left: 8%; right: 8%; top: 10%; bottom: 20%; box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.38); border-radius: 18px; pointer-events: none; }
-.tk-cam-frame i { position: absolute; width: 36px; height: 36px; border: 4px solid #fff; }
-.tk-cam-frame i:nth-child(1) { left: -2px; top: -2px; border-right: 0; border-bottom: 0; border-top-left-radius: 18px; }
-.tk-cam-frame i:nth-child(2) { right: -2px; top: -2px; border-left: 0; border-bottom: 0; border-top-right-radius: 18px; }
-.tk-cam-frame i:nth-child(3) { left: -2px; bottom: -2px; border-right: 0; border-top: 0; border-bottom-left-radius: 18px; }
-.tk-cam-frame i:nth-child(4) { right: -2px; bottom: -2px; border-left: 0; border-top: 0; border-bottom-right-radius: 18px; }
-.tk-cam-hint { position: absolute; left: 50%; top: calc(env(safe-area-inset-top) + 10% - 46px); transform: translateX(-50%); padding: 6px 14px; border-radius: var(--r-round); background: rgb(0 0 0 / 0.55); font-size: var(--fs-ui); font-weight: 600; white-space: nowrap; }
-.tk-cam-bar { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 20%/2 - 40px); display: flex; align-items: center; justify-content: space-evenly; }
-.tk-cam-btn { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: rgb(0 0 0 / 0.5); color: #fff; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
-.tk-cam-btn[aria-pressed='true'] { background: #fff; color: #000; }
-.tk-cam-btn.is-ghost { visibility: hidden; }
-.tk-cam-close { position: absolute; top: calc(env(safe-area-inset-top) + 12px); right: 12px; width: 44px; height: 44px; }
-.tk-shutter { display: grid; place-items: center; width: 80px; height: 80px; border-radius: 50%; border: 4px solid #fff; }
-.tk-shutter i { width: 64px; height: 64px; border-radius: 50%; background: #fff; transition: transform 120ms var(--ease); }
-.tk-shutter:active i { transform: scale(0.9); }
-.tk-shutter:disabled i { opacity: 0.5; }
-.tk-cam-failed { display: grid; place-items: center; padding: var(--s-6) var(--s-5); text-align: center; background: var(--ink-0); color: var(--text-1); }
-.tk-cam-failed h2 { font-size: 1.25rem; margin-bottom: var(--s-2); }
-.tk-cam-failed p { color: var(--text-3); max-width: 34ch; margin: 0 auto var(--s-4); }
-.tk-cam-alt { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2); }
 
 .tk-num { display: flex; flex-direction: column; height: 100%; max-width: 520px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + var(--s-3)) var(--s-4) 0; }
 .tk-num-top { display: flex; align-items: center; gap: var(--s-3); }
@@ -455,3 +441,9 @@ a.tk-round { text-decoration: none; }
   .tk-check-actions { position: sticky; bottom: 0; margin: 0 calc(-1 * var(--s-4)); padding: var(--s-3) var(--s-4) calc(env(safe-area-inset-bottom) + var(--s-3)); background: color-mix(in srgb, var(--ink-0) 86%, transparent); -webkit-backdrop-filter: var(--g-blur-control); backdrop-filter: var(--g-blur-control); }
   .tk-check-sheet { padding-bottom: 0; }
 }
+
+/* Doppelte Belege */
+.tk-flag.is-dup { background: color-mix(in srgb, var(--alert) 16%, transparent); color: var(--alert); }
+.tk-dup { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--alert) 45%, transparent); }
+.tk-dup .tk-check-actions { position: static; margin: 0; padding: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.tk-btn-danger-fill { background: var(--alert-fill); color: #fff; }
