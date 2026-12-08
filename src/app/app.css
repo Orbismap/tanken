@@ -442,8 +442,4 @@ a.tk-round { text-decoration: none; }
   .tk-check-sheet { padding-bottom: 0; }
 }
 
-/* Doppelte Belege */
-.tk-flag.is-dup { background: color-mix(in srgb, var(--alert) 16%, transparent); color: var(--alert); }
-.tk-dup { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--alert) 45%, transparent); }
-.tk-dup .tk-check-actions { position: static; margin: 0; padding: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .tk-btn-danger-fill { background: var(--alert-fill); color: #fff; }

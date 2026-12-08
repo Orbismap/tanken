@@ -9,6 +9,7 @@ import { extractReceipt } from './extract/receipt';
 import { parseTseQr } from './extract/tse';
 import { mergeTse } from './extract/merge';
 import { findDuplicate } from './stations';
+import { FIELDS } from './fields';
 
 const queue: number[] = [];
 let held = false;
@@ -54,7 +55,36 @@ export async function addPhotos(files: FileList | Blob[]): Promise<number[]> {
   return ids;
 }
 
+/**
+ * Zweimal fotografiert: kein eigener Beleg. Was dem ersten fehlt, kommt vom zweiten (etwa der gerade getippte
+ * Kilometerstand), danach verschwindet das zweite Foto.
+ */
+async function mergeIfDuplicate(dup: Receipt) {
+  const originalId = await findDuplicate(dup);
+  if (originalId == null) return false;
+  await db.transaction('rw', db.receipts, db.images, async () => {
+    const original = await db.receipts.get(originalId);
+    if (!original) return;
+    const patch: Partial<Receipt> = {};
+    const boxes = { ...original.boxes };
+    const confidence = { ...original.confidence };
+    for (const { key } of FIELDS) {
+      if (original[key] != null || dup[key] == null) continue;
+      (patch as any)[key] = dup[key];
+      // Markierungen gehören zum Foto des Originals, die des zweiten Fotos passen nicht
+      if (dup.confidence?.[key] != null) confidence[key] = dup.confidence[key];
+    }
+    if (original.fullTank == null && dup.fullTank != null) patch.fullTank = dup.fullTank;
+    if (Object.keys(patch).length) await db.receipts.update(originalId, { ...patch, boxes, confidence, updatedAt: Date.now() });
+    await db.receipts.delete(dup.id!);
+    await db.images.delete(dup.id!);
+  });
+  return true;
+}
+
 export async function resumePending() {
+  // Altlasten: früher als „doppelt“ markierte Belege jetzt zusammenführen
+  for (const r of await db.receipts.filter((x) => x.duplicateOf != null && x.status !== 'confirmed').toArray()) await mergeIfDuplicate(r);
   const open = await db.receipts.where('status').equals('processing').primaryKeys();
   open.forEach((id) => enqueue(id as number));
 }
@@ -103,7 +133,7 @@ async function processOne(id: number) {
       updatedAt: Date.now(),
     });
     const r = await db.receipts.get(id);
-    if (r) await db.receipts.update(id, { duplicateOf: await findDuplicate(r) });
+    if (r) await mergeIfDuplicate(r);
   } catch (e: any) {
     await db.receipts.update(id, { status: 'error', error: String(e?.message ?? e), updatedAt: Date.now() });
   }

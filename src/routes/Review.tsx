@@ -9,7 +9,6 @@ import { Icon } from '../ui/icons/Icon';
 import { PhotoOverlay } from '../components/PhotoOverlay';
 import { PumpPrice } from '../components/PumpPrice';
 import { needles, tightBoxes } from '../lib/marks';
-import { findDuplicate } from '../lib/stations';
 
 type Form = Partial<Record<FieldKey, string>>;
 
@@ -99,9 +98,6 @@ export function Review({ id }: { id: number }) {
     const patch: Partial<Receipt> = { status: 'confirmed', updatedAt: Date.now(), boxes };
     for (const f of FIELDS) (patch as Record<string, unknown>)[f.key] = parse(f, form[f.key]);
     await db.receipts.update(id, patch);
-    // Datum oder Summe korrigiert: noch einmal auf Doppelte prüfen
-    const saved = await db.receipts.get(id);
-    if (saved && !saved.keepDuplicate) await db.receipts.update(id, { duplicateOf: await findDuplicate(saved) });
     setSaving(false);
     // aus dem Prüfstapel gekommen: dorthin zurück, solange noch etwas offen ist
     const open = await db.receipts.where('status').anyOf('draft', 'error').count();

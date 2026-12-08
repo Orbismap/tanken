@@ -25,7 +25,6 @@ export function Check({ id }: { id: number | null }) {
   const reading = all.filter((r) => r.status === 'processing').length;
   const index = Math.max(0, id == null ? 0 : queue.findIndex((r) => r.id === id));
   const r = queue[index];
-  const original = r?.duplicateOf != null ? all.find((x) => x.id === r.duplicateOf) : undefined;
   const image = useLive(async () => (r?.id != null ? db.images.get(r.id) : undefined), [r?.id]).value;
 
   const go2 = (i: number) => {
@@ -54,7 +53,7 @@ export function Check({ id }: { id: number | null }) {
   }
 
   async function remove() {
-    if (!r || (r.duplicateOf == null && !window.confirm('Diesen Beleg und das Foto endgültig löschen?'))) return;
+    if (!r || !window.confirm('Diesen Beleg und das Foto endgültig löschen?')) return;
     await db.transaction('rw', db.receipts, db.images, async () => {
       await db.receipts.delete(r.id!);
       await db.images.delete(r.id!);
@@ -115,24 +114,6 @@ export function Check({ id }: { id: number | null }) {
       </section>
 
       <section class="tk-check-sheet" key={r.id}>
-        {original && (
-          <div class="tk-check-card tk-dup" role="alert">
-            <strong>Diesen Beleg hast du schon</strong>
-            <p class="tk-sub">
-              {original.stationName || 'Gleiche Summe'}, {dateLong(original.date)} {original.time?.slice(0, 5)}, {eur(original.total)}
-              {original.status === 'confirmed' ? ', schon geprüft' : ''}. Wahrscheinlich zweimal fotografiert.
-            </p>
-            <div class="tk-check-actions">
-              <button type="button" class="tk-btn tk-btn-danger-fill tk-grow" onClick={remove}>
-                <Icon name="trash" size={18} />
-                Doppelten löschen
-              </button>
-              <button type="button" class="tk-btn" onClick={() => db.receipts.update(r.id!, { duplicateOf: null, keepDuplicate: true })}>
-                Behalten
-              </button>
-            </div>
-          </div>
-        )}
         {r.status === 'error' ? (
           <div class="tk-check-card">
             <strong>Erkennung fehlgeschlagen</strong>
