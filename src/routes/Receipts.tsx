@@ -8,23 +8,119 @@ import { PumpPrice } from '../components/PumpPrice';
 import type { ComponentChildren } from 'preact';
 import { Icon } from '../ui/icons/Icon';
 import { useRowGestures } from '../app/native';
-import { deleteReceipt, receiptMenu } from '../app/receiptActions';
+import { deleteReceipt, receiptMenu, selectionActions } from '../app/receiptActions';
+import { dragSelect, endSelection, selection, startSelection, toggleRow } from '../app/selection';
+import { useEffect } from 'preact/hooks';
 
-/** Eine Zeile: tippen öffnet, lange drücken zeigt das Menü, nach links wischen löscht (mit „Rückgängig“). */
+/**
+ * Eine Zeile: tippen öffnet, nach links wischen löscht (mit „Rückgängig“), mit dem Finger lange drücken beginnt die
+ * Auswahl (Maus: Menü). Während der Auswahl wählt Tippen an und ab, und am Kreis lässt sich über die Zeilen wischen.
+ */
 function Row({ r, thumb, href, children }: { r: Receipt; thumb: Blob | undefined; href: string; children: ComponentChildren }) {
-  const { ref, ...gestures } = useRowGestures({ onMenu: (at) => receiptMenu(r, thumb, at), onSwipe: () => deleteReceipt(r.id!) });
+  const id = r.id!;
+  const selecting = selection.value !== null;
+  const checked = selection.value?.has(id) ?? false;
+  const { ref, onClickCapture, ...gestures } = useRowGestures({
+    onMenu: (at, press) => {
+      if (press && (press.touch || selection.peek())) dragSelect(press, id);
+      else if (selection.peek()) return;
+      else if (at) receiptMenu(r, at);
+      else startSelection([id]);
+    },
+    onSwipe: selecting ? undefined : () => deleteReceipt(id),
+    grab: (e, press) => {
+      if (!selection.peek() || e.shiftKey || !(e.target as Element).closest('.tk-pick')) return false;
+      dragSelect(press, id);
+      return true;
+    },
+  });
   return (
     <li class="tk-row">
       <span class="tk-row-under" aria-hidden="true">
         <Icon name="trash" size={22} />
       </span>
-      <a ref={ref as any} href={href} class="tk-receipt" data-status={r.status} draggable={false} {...gestures}>
+      <a
+        ref={ref as any}
+        href={href}
+        class="tk-receipt"
+        data-status={r.status}
+        data-pick={id}
+        role={selecting ? 'checkbox' : undefined}
+        aria-checked={selecting ? checked : undefined}
+        draggable={false}
+        {...gestures}
+        onClickCapture={onClickCapture}
+        onClick={(e) => {
+          if (!selecting && !e.metaKey && !e.ctrlKey && !e.shiftKey) return;
+          e.preventDefault();
+          toggleRow(id, e.shiftKey);
+        }}
+        onKeyDown={(e) => {
+          if (!selecting || e.key !== ' ') return;
+          e.preventDefault();
+          toggleRow(id);
+        }}
+      >
+        {selecting && (
+          <span class="tk-pick" aria-hidden="true">
+            <Dot />
+          </span>
+        )}
         <span class="tk-thumb">
           <BlobImage blob={thumb} />
         </span>
         {children}
       </a>
     </li>
+  );
+}
+
+const Dot = () => (
+  <span class="tk-dot-pick">
+    <Icon name="check" size={16} />
+  </span>
+);
+
+/** Kopf während der Auswahl: „Alle“, Anzahl, beenden. */
+function SelectHead({ picked, all }: { picked: number; all: number[] }) {
+  const every = picked === all.length;
+  return (
+    <header class="tk-head tk-select-head">
+      <button type="button" class="tk-all" role="checkbox" aria-checked={every} aria-label="Alle auswählen" onClick={() => (selection.value = new Set(every ? [] : all))}>
+        <Dot />
+        <span>Alle</span>
+      </button>
+      <h1 aria-live="polite">{picked ? `${picked} ausgewählt` : 'Auswählen'}</h1>
+      <button type="button" class="tk-round" aria-label="Auswahl beenden" onClick={endSelection}>
+        <TkIcon name="close" />
+      </button>
+    </header>
+  );
+}
+
+/** Aktionen für die Auswahl: auf dem Handy dort, wo sonst die untere Leiste liegt; der Hintergrund bleibt frei. */
+function SelectBar({ picked }: { picked: Receipt[] }) {
+  const items = selectionActions(picked);
+  return (
+    <div class="tk-selbar" role="toolbar" aria-label="Aktionen für die ausgewählten Belege">
+      <div>
+        {items.map((it) => (
+          <button
+            type="button"
+            key={it.label}
+            class={it.danger ? 'is-danger' : undefined}
+            disabled={picked.length === 0}
+            onClick={() => {
+              void it.onSelect();
+              if (!it.leaves) endSelection();
+            }}
+          >
+            {it.icon}
+            <span>{it.label}</span>
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -49,11 +145,28 @@ export function Receipts() {
   }
   const toReview = open.filter((r) => r.status !== 'processing').length;
 
+  const sel = selection.value;
+  const picked = sel ? all.filter((r) => sel.has(r.id!)) : [];
+  const selecting = sel !== null;
+  useEffect(() => {
+    if (!selecting) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && endSelection();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selecting]);
+  useEffect(() => {
+    if (selecting && loaded && all.length === 0) endSelection();
+  }, [selecting, loaded, all.length]);
+
   return (
-    <div class="tk-page">
-      <header class="tk-head">
-        <h1>Belege</h1>
-      </header>
+    <div class={selecting ? 'tk-page is-selecting' : 'tk-page'}>
+      {selecting ? (
+        <SelectHead picked={picked.length} all={all.map((r) => r.id!)} />
+      ) : (
+        <header class="tk-head">
+          <h1>Belege</h1>
+        </header>
+      )}
 
       {loaded && all.length === 0 && (
         <section class="tk-empty">
@@ -157,6 +270,8 @@ export function Receipts() {
           <span class="tk-hide-narrow">Galerie</span>
         </button>
       </nav>
+
+      {selecting && <SelectBar picked={picked} />}
     </div>
   );
 }

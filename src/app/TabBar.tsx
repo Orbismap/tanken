@@ -4,6 +4,7 @@
  */
 import { route, go } from './router';
 import { adding, startCapture } from './capture';
+import { selection } from './selection';
 import { TkIcon, type TkIconName } from './icons';
 
 const TABS: { page: 'receipts' | 'prices' | 'stats'; path: string; icon: TkIconName; label: string }[] = [
@@ -15,7 +16,8 @@ const TABS: { page: 'receipts' | 'prices' | 'stats'; path: string; icon: TkIconN
 export function TabBar({ badge }: { badge: number }) {
   const r = route.value;
   // beim Prüfen eines Belegs gehört der untere Rand der Speichern-Leiste
-  if (r.name === 'receipt' || r.name === 'check') return null;
+  // und während einer Auswahl deren Aktionen
+  if (r.name === 'receipt' || r.name === 'check' || selection.value) return null;
 
   return (
     <div class="tk-tabbar">

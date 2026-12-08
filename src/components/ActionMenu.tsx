@@ -1,14 +1,13 @@
 /**
- * Menü nach langem Drücken: auf dem Handy als Blatt von unten (Vorschau oben, Aktionen darunter),
+ * Menü nach langem Drücken: auf dem Handy als Blatt von unten (Titel oben, Aktionen darunter),
  * mit der Maus als kleines Menü an der Zeigerposition.
  */
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import { signal } from '@preact/signals';
-import { BlobImage } from './BlobImage';
 
-export type MenuItem = { label: string; icon: ComponentChildren; danger?: boolean; onSelect: () => void | Promise<void> };
-export type MenuState = { title: string; sub?: string; thumb?: Blob; items: MenuItem[]; at: { x: number; y: number } | null };
+export type MenuItem = { label: string; icon: ComponentChildren; danger?: boolean; /** wechselt selbst die Seite */ leaves?: boolean; onSelect: () => void | Promise<void> };
+export type MenuState = { title: string; sub?: string; items: MenuItem[]; at: { x: number; y: number } | null };
 
 export const actionMenu = signal<MenuState | null>(null);
 export const openMenu = (m: MenuState) => (actionMenu.value = m);
@@ -58,11 +57,6 @@ export function ActionMenuHost() {
       <div class="tk-menu" ref={box} role="menu" aria-label={m.title} style={style} onClick={(e) => e.stopPropagation()}>
         {!m.at && (
           <div class="tk-menu-head">
-            {m.thumb && (
-              <span class="tk-thumb">
-                <BlobImage blob={m.thumb} />
-              </span>
-            )}
             <span>
               <strong>{m.title}</strong>
               {m.sub && <span class="tk-sub">{m.sub}</span>}

@@ -3,6 +3,7 @@
  * Gesten für Listenzeilen (lange drücken = Menü, nach links wischen = löschen).
  */
 import { useRef } from 'preact/hooks';
+import type { Press } from './selection';
 
 /**
  * Zwei-Finger-Zoom der ganzen Seite abfangen. Viewport-Angabe und touch-action reichen nicht: Samsung Internet
@@ -27,13 +28,25 @@ const SWIPE_ARM = 96;
 
 type Point = { x: number; y: number };
 
+const pressOf = (e: PointerEvent): Press => ({ pointerId: e.pointerId, x: e.clientX, y: e.clientY, touch: e.pointerType !== 'mouse' });
+
 /**
- * Gesten für eine Zeile. Lange drücken (oder Rechtsklick, Kontextmenü-Taste) öffnet das Menü;
- * mit onSwipe lässt sich die Zeile nach links wegwischen. Der Tipp danach wird geschluckt, damit kein Link aufgeht.
+ * Gesten für eine Zeile. Lange drücken (oder Rechtsklick, Kontextmenü-Taste) ruft onMenu auf: `at` ist die
+ * Zeigerposition bei der Maus und null bei Finger und Tastatur, `press` die laufende Berührung, falls es eine gibt.
+ * Mit onSwipe lässt sich die Zeile nach links wegwischen. grab darf eine Berührung gleich selbst übernehmen.
+ * Der Tipp danach wird geschluckt, damit kein Link aufgeht.
  */
-export function useRowGestures({ onMenu, onSwipe }: { onMenu: (at: Point | null) => void; onSwipe?: () => void }) {
+export function useRowGestures({
+  onMenu,
+  onSwipe,
+  grab,
+}: {
+  onMenu: (at: Point | null, press: Press | null) => void;
+  onSwipe?: () => void;
+  grab?: (e: PointerEvent, press: Press) => boolean;
+}) {
   const ref = useRef<HTMLElement>(null);
-  const s = useRef<{ start: Point; timer: number; long: boolean; swiping: boolean; armed: boolean; id: number } | null>(null);
+  const s = useRef<{ start: Point; timer: number; long: boolean; swiping: boolean; armed: boolean; press: Press } | null>(null);
   const swallow = useRef(false);
 
   const reset = (el: HTMLElement | null) => {
@@ -51,6 +64,12 @@ export function useRowGestures({ onMenu, onSwipe }: { onMenu: (at: Point | null)
       if (e.button !== 0) return;
       swallow.current = false;
       const el = ref.current!;
+      const press = pressOf(e);
+      if (grab?.(e, press)) {
+        s.current = null;
+        swallow.current = true;
+        return;
+      }
       const start = { x: e.clientX, y: e.clientY };
       const timer = window.setTimeout(() => {
         if (!s.current || s.current.swiping) return;
@@ -58,10 +77,10 @@ export function useRowGestures({ onMenu, onSwipe }: { onMenu: (at: Point | null)
         swallow.current = true;
         el.classList.remove('is-holding');
         haptic(12);
-        onMenu(e.pointerType === 'mouse' ? start : null);
+        onMenu(press.touch ? null : start, press);
       }, HOLD_MS);
-      s.current = { start, timer, long: false, swiping: false, armed: false, id: e.pointerId };
-      if (e.pointerType !== 'mouse') el.classList.add('is-holding');
+      s.current = { start, timer, long: false, swiping: false, armed: false, press };
+      if (press.touch) el.classList.add('is-holding');
     },
     onPointerMove(e: PointerEvent) {
       const st = s.current;
@@ -79,7 +98,7 @@ export function useRowGestures({ onMenu, onSwipe }: { onMenu: (at: Point | null)
         }
         st.swiping = true;
         swallow.current = true;
-        el.setPointerCapture(st.id);
+        el.setPointerCapture(st.press.pointerId);
         el.parentElement?.setAttribute('data-swipe', '');
       }
       const x = Math.min(0, dx);
@@ -119,11 +138,12 @@ export function useRowGestures({ onMenu, onSwipe }: { onMenu: (at: Point | null)
       e.preventDefault();
       // Android meldet langes Drücken auch so; dann ist das Menü schon offen
       if (s.current?.long || swallow.current) return;
+      const press = s.current?.press ?? null;
       if (s.current) clearTimeout(s.current.timer);
       s.current = null;
       ref.current?.classList.remove('is-holding');
       swallow.current = true;
-      onMenu(e.clientX || e.clientY ? { x: e.clientX, y: e.clientY } : null);
+      onMenu(!press?.touch && (e.clientX || e.clientY) ? { x: e.clientX, y: e.clientY } : null, press);
     },
     onClickCapture(e: MouseEvent) {
       if (!swallow.current) return;

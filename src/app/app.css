@@ -475,6 +475,34 @@ a.tk-round { text-decoration: none; }
 @keyframes tk-in-back { from { opacity: 0; transform: translateX(-32px); } }
 @keyframes tk-fade { from { opacity: 0; } }
 
+/* Mehrfachauswahl: Kreis vor jedem Beleg, Aktionen unten, Hintergrund bleibt frei (keine Abdunklung) */
+.tk-dot-pick { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--text-3); color: transparent; transition: background 120ms var(--ease), box-shadow 120ms var(--ease); }
+[aria-checked='true'] .tk-dot-pick { background: var(--limb); box-shadow: none; color: var(--on-limb); }
+.tk-dot-pick svg { stroke-width: 2.25; }
+.is-selecting .tk-receipt { grid-template-columns: 24px 52px minmax(0, 1fr) auto; }
+.is-selecting .tk-receipt[aria-checked='true'] { background: color-mix(in srgb, var(--limb) 14%, var(--card)); }
+/* der Streifen mit dem Kreis scrollt nicht: dort wischt man über die Zeilen, um mehrere zu wählen */
+.tk-pick { align-self: stretch; display: grid; place-items: center; margin: calc(-1 * var(--s-3)) calc(-1 * var(--s-3)); padding: var(--s-3) var(--s-3); touch-action: none; animation: tk-pick-in 160ms var(--ease); }
+@keyframes tk-pick-in { from { opacity: 0; transform: scale(0.6); } }
+.is-selecting .tk-link-btn, .is-selecting .tk-dock { visibility: hidden; }
+.tk-select-head { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: var(--s-3); margin-top: calc(-1 * var(--s-3)); margin-bottom: calc(var(--s-4) - var(--s-2)); padding: var(--s-3) 0 var(--s-2); background: var(--ink-0); }
+.tk-select-head h1 { flex: 1; min-width: 0; font-size: 1.25rem; }
+/* gleiche Höhe wie die Überschrift „Belege“, damit beim langen Drücken nichts springt */
+.tk-select-head > button { margin-block: -6px; }
+.tk-all { display: grid; justify-items: center; align-content: center; min-width: var(--hit-touch); height: var(--hit-touch); color: var(--text-2); font-size: 0.6875rem; font-weight: 600; line-height: 1.2; }
+.tk-selbar { position: sticky; bottom: calc(env(safe-area-inset-bottom) + var(--s-4)); z-index: 20; display: flex; justify-content: center; margin-top: var(--s-5); pointer-events: none; animation: tk-sheet 200ms var(--ease); }
+.tk-selbar > div { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(84px, 1fr); gap: 2px; min-height: 64px; padding: 4px; border-radius: 32px; background: var(--g-control); box-shadow: inset 0 0.5px 0 var(--g-edge), inset 0 0 0 0.5px var(--g-rim), var(--g-shadow); -webkit-backdrop-filter: var(--g-blur-control); backdrop-filter: var(--g-blur-control); pointer-events: auto; }
+.tk-selbar button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; padding: 0 2px; border-radius: 28px; color: var(--text-1); font-size: 0.6875rem; font-weight: 600; line-height: 1.1; text-align: center; }
+.tk-selbar button:active:not(:disabled) { background: var(--g-fill-hover); }
+.tk-selbar button:disabled { opacity: 0.35; cursor: default; }
+.tk-selbar .is-danger { color: var(--alert); }
+@media (hover: hover) { .tk-selbar button:hover:not(:disabled) { background: var(--g-fill-hover); } }
+@media (max-width: 719px) {
+  .tk-selbar { position: fixed; left: calc(env(safe-area-inset-left) + 12px); right: calc(env(safe-area-inset-right) + 12px); bottom: calc(max(env(safe-area-inset-bottom) - 10px, 0px) + 12px); margin: 0; }
+  .tk-selbar > div { flex: 1; grid-auto-columns: minmax(0, 1fr); }
+  .tk-select-head { margin-top: calc(-1 * (env(safe-area-inset-top) + var(--hud-edge) + var(--hud-mini-h) + var(--s-4))); padding-top: calc(env(safe-area-inset-top) + var(--hud-edge) + var(--hud-mini-h) + var(--s-4)); }
+}
+
 /* Menü nach langem Drücken */
 .tk-menu-layer { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; padding: var(--s-3) var(--s-3) calc(env(safe-area-inset-bottom) + var(--s-3)); background: rgb(0 0 0 / 0.45); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: tk-fade 160ms var(--ease); }
 .tk-menu { width: min(100%, 420px); display: grid; gap: var(--s-2); animation: tk-sheet 240ms var(--ease); }
@@ -502,7 +530,7 @@ a.tk-round { text-decoration: none; }
 .tk-toast button:active { background: var(--g-fill-hover); }
 
 @media (prefers-reduced-motion: reduce) {
-  .tk-view, .tk-menu, .tk-menu-layer, .tk-toast { animation: none !important; }
+  .tk-view, .tk-menu, .tk-menu-layer, .tk-toast, .tk-selbar, .tk-pick { animation: none !important; }
   .tk-receipt, .tk-station { transition: background 120ms; }
   .tk-receipt.is-holding, .tk-station.is-holding { transform: none; }
 }
