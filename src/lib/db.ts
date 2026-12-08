@@ -42,6 +42,8 @@ export interface Receipt extends ReceiptFields {
   notes: Partial<Record<FieldKey, string>>;
   ocr: OcrResult | null;
   tse: TseData | null;
+  /** Beim Erfassen angegeben; false = nur nachgetankt (zählt nicht als Messpunkt für den Verbrauch) */
+  fullTank?: boolean | null;
   error?: string;
 }
 

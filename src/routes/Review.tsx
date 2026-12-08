@@ -8,6 +8,7 @@ import { useLive } from '../app/useLive';
 import { Icon } from '../ui/icons/Icon';
 import { PhotoOverlay } from '../components/PhotoOverlay';
 import { PumpPrice } from '../components/PumpPrice';
+import { needles, tightBoxes } from '../lib/marks';
 
 type Form = Partial<Record<FieldKey, string>>;
 
@@ -74,7 +75,9 @@ export function Review({ id }: { id: number }) {
     return { ok: Math.abs(calc - t) < 0.001, calc };
   })() : null;
 
-  const marks = FIELDS.filter((f) => boxes[f.key]?.length).map((f) => ({ key: f.key, tone: f.tone, boxes: boxes[f.key]! }));
+  const lines = receipt?.ocr?.lines ?? [];
+  const current = receipt ? { ...receipt, ...Object.fromEntries(FIELDS.map((f) => [f.key, parse(f, form[f.key])])) } : {};
+  const marks = FIELDS.filter((f) => boxes[f.key]?.length).map((f) => ({ key: f.key, tone: f.tone, boxes: tightBoxes(lines, boxes[f.key]!, needles(f.key, current)) }));
   const unsure = (f: FieldMeta) => !!receipt && !touched.has(f.key) && !!form[f.key] && (receipt.confidence?.[f.key] ?? 1) < 0.7;
 
   // Zeile im Foto antippen → Wert übernehmen
@@ -96,7 +99,9 @@ export function Review({ id }: { id: number }) {
     for (const f of FIELDS) (patch as Record<string, unknown>)[f.key] = parse(f, form[f.key]);
     await db.receipts.update(id, patch);
     setSaving(false);
-    go('/');
+    // aus dem Prüfstapel gekommen: dorthin zurück, solange noch etwas offen ist
+    const open = await db.receipts.where('status').anyOf('draft', 'error').count();
+    go(receipt?.status !== 'confirmed' && open ? '/pruefen' : '/');
   }
 
   async function remove() {
@@ -119,9 +124,9 @@ export function Review({ id }: { id: number }) {
   return (
     <div class="tk-review">
       <header class="tk-head tk-head-row">
-        <a href="#/" class="tk-back">
+        <a href={receipt.status === 'confirmed' ? '#/' : `#/pruefen/${id}`} class="tk-back">
           <Icon name="chevron-left" />
-          Belege
+          {receipt.status === 'confirmed' ? 'Belege' : 'Prüfen'}
         </a>
         <h1>{receipt.status === 'confirmed' ? 'Beleg' : 'Beleg prüfen'}</h1>
       </header>

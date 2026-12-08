@@ -99,7 +99,7 @@ export interface Consumption {
  */
 export function consumption(list: Receipt[]): Consumption[] {
   const byTime = list.filter((r) => r.liters).sort((a, b) => when(a) - when(b));
-  const marks = byTime.filter((r) => r.odometerKm != null);
+  const marks = byTime.filter((r) => r.odometerKm != null && r.fullTank !== false);
   const out: Consumption[] = [];
   for (let i = 1; i < marks.length; i++) {
     const a = marks[i - 1]!;

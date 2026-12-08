@@ -7,7 +7,7 @@ import { buildStations } from '../lib/stations';
 import { geocodeAllowed, geocodeStations } from '../lib/geocode';
 import { route, go } from './router';
 import { useLive } from './useLive';
-import { pickPhotos } from './capture';
+import { pickPhotos, startCapture } from './capture';
 import { ocr, ocrLabel } from './ocrStatus';
 import { TkIcon } from './icons';
 import { TabBar } from './TabBar';
@@ -15,6 +15,8 @@ import { Receipts } from '../routes/Receipts';
 import { Review } from '../routes/Review';
 import { Prices } from '../routes/Prices';
 import { Stats } from '../routes/Stats';
+import { Check } from '../routes/Check';
+import { CaptureFlow } from '../routes/CaptureFlow';
 
 const wide = () => window.matchMedia('(min-width: 720px)').matches;
 const dense = window.matchMedia('(pointer: fine)').matches;
@@ -51,7 +53,7 @@ export function App() {
 
   const r = route.value;
   const toReview = receipts.filter((x) => x.status === 'draft').length;
-  const page = r.name === 'receipt' ? 'receipts' : r.name;
+  const page = r.name === 'receipt' || r.name === 'check' ? 'receipts' : r.name;
 
   return (
     <div class="tk" data-route={r.name} data-menu={menuOpen.value ? 'open' : 'closed'}>
@@ -61,15 +63,16 @@ export function App() {
           <HudRow icon={<TkIcon name="price" />} title="Preise" page current={page === 'prices'} onClick={() => navigate('/preise')} />
           <HudRow icon={<TkIcon name="chart" />} title="Statistik" page current={page === 'stats'} onClick={() => navigate('/statistik')} />
           <h2>Beleg hinzufügen</h2>
-          <HudRow icon={<TkIcon name="pump" />} title="Beleg fotografieren" onClick={() => pickPhotos('camera')} />
+          <HudRow icon={<TkIcon name="pump" />} title="Beleg fotografieren" onClick={() => { if (!wide()) setMenu(false); startCapture(); }} />
           <HudRow icon={<TkIcon name="photos" />} title="Aus Fotos wählen" onClick={() => pickPhotos('gallery')} />
           <p title={ocr.value.error}>{ocrLabel(ocr.value)}</p>
         </HudMenu>
       </OrbisHud>
       <main class="tk-main">
-        {r.name === 'receipt' ? <Review key={r.id} id={r.id} /> : r.name === 'prices' ? <Prices /> : r.name === 'stats' ? <Stats /> : <Receipts />}
+        {r.name === 'receipt' ? <Review key={r.id} id={r.id} /> : r.name === 'check' ? <Check id={r.id} /> : r.name === 'prices' ? <Prices /> : r.name === 'stats' ? <Stats /> : <Receipts />}
       </main>
       <TabBar badge={toReview} />
+      <CaptureFlow />
     </div>
   );
 }

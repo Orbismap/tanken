@@ -13,6 +13,9 @@ import { lineFromSegments, type OcrLine } from './types';
 const base = new URL(import.meta.env.BASE_URL, self.location.origin).href;
 // WASM von Vite ausliefern lassen (gehasht, wird offline gecacht) statt vom CDN
 ort.env.wasm.wasmPaths = { wasm: new URL(ortWasmUrl, self.location.href).href };
+// mehrere Kerne nur mit Cross-Origin-Isolation (Header in vite.config.ts und public/_headers); sonst einer.
+// Die Zahl kommt mit der init-Nachricht: scheitert der Start mit mehreren, versucht es der Client mit einem.
+let threads = 1;
 
 const zxingReady = prepareZXingModule({
   overrides: { locateFile: (path: string, prefix: string) => (path.endsWith('.wasm') ? zxingWasmUrl : prefix + path) },
@@ -20,7 +23,7 @@ const zxingReady = prepareZXingModule({
 });
 
 export type WorkerRequest =
-  | { type: 'init' }
+  | { type: 'init'; threads: number }
   | { type: 'recognize'; id: number; image: ArrayBuffer };
 
 export type WorkerResponse =
@@ -34,6 +37,7 @@ let ready: Promise<void> | null = null;
 
 async function init() {
   const t0 = performance.now();
+  ort.env.wasm.numThreads = threads;
   const manifest = await (await fetch(`${base}models/manifest.json`)).json();
   const m = manifest['v6-tiny'];
   service = new PaddleOcrService({
@@ -42,7 +46,7 @@ async function init() {
     session: { executionProviders: ['wasm'], graphOptimizationLevel: 'all' },
   } as any);
   await Promise.all([service.initialize(), zxingReady.catch(() => undefined)]);
-  const backend = 'wasm';
+  const backend = String(threads); // Zahl der Kerne
   post({ type: 'ready', backend, ms: Math.round(performance.now() - t0) });
 }
 
@@ -53,6 +57,7 @@ function post(msg: WorkerResponse) {
 self.onmessage = async (ev: MessageEvent<WorkerRequest>) => {
   const msg = ev.data;
   if (msg.type === 'init') {
+    threads = self.crossOriginIsolated ? Math.max(1, msg.threads) : 1;
     ready ??= init().catch((e) => {
       ready = null;
       post({ type: 'init-error', error: String(e?.message ?? e) });

@@ -6,4 +6,4 @@ onOcrStatus((s) => (ocr.value = s));
 warmUpOcr();
 
 export const ocrLabel = (s: OcrStatus) =>
-  s.state === 'ready' ? 'Texterkennung bereit, auch offline' : s.state === 'loading' ? 'Texterkennung wird geladen …' : s.state === 'error' ? 'Texterkennung konnte nicht geladen werden' : '';
+  s.state === 'ready' ? `Texterkennung bereit, auch offline${Number(s.backend) > 1 ? ` (${s.backend} Kerne)` : ''}` : s.state === 'loading' ? 'Texterkennung wird geladen …' : s.state === 'error' ? 'Texterkennung konnte nicht geladen werden' : '';

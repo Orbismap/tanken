@@ -3,7 +3,7 @@
  * (große Ziele unten, Beschriftung unter dem Symbol). Auf breiten Fenstern übernimmt das Orbis-Menü.
  */
 import { route, go } from './router';
-import { adding, pickPhotos } from './capture';
+import { adding, startCapture } from './capture';
 import { TkIcon, type TkIconName } from './icons';
 
 const TABS: { page: 'receipts' | 'prices' | 'stats'; path: string; icon: TkIconName; label: string }[] = [
@@ -15,7 +15,7 @@ const TABS: { page: 'receipts' | 'prices' | 'stats'; path: string; icon: TkIconN
 export function TabBar({ badge }: { badge: number }) {
   const r = route.value;
   // beim Prüfen eines Belegs gehört der untere Rand der Speichern-Leiste
-  if (r.name === 'receipt') return null;
+  if (r.name === 'receipt' || r.name === 'check') return null;
 
   return (
     <div class="tk-tabbar">
@@ -47,7 +47,7 @@ export function TabBar({ badge }: { badge: number }) {
           );
         })}
       </nav>
-      <button type="button" class="tk-tab-action" aria-label="Beleg fotografieren" onClick={() => pickPhotos('camera')} disabled={adding.value}>
+      <button type="button" class="tk-tab-action" aria-label="Beleg fotografieren" onClick={startCapture} disabled={adding.value}>
         <TkIcon name="pump" size={24} />
       </button>
     </div>

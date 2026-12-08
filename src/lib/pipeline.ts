@@ -10,9 +10,15 @@ import { parseTseQr } from './extract/tse';
 import { mergeTse } from './extract/merge';
 
 const queue: number[] = [];
+
+/** Nur was auf dem Beleg steht: Kilometerstand und Reichweite trägt der Fahrer ein, die Erkennung darf sie nicht überschreiben. */
+function printed<T extends Record<string, unknown>>(f: T) {
+  const { odometerKm: _k, rangeBefore: _b, rangeAfter: _a, ...rest } = f;
+  return rest;
+}
 let running = false;
 
-export async function addPhotos(files: FileList | File[]): Promise<number[]> {
+export async function addPhotos(files: FileList | Blob[]): Promise<number[]> {
   const ids: number[] = [];
   for (const file of Array.from(files)) {
     const img = await prepareImage(file);
@@ -69,7 +75,7 @@ export async function reextractDrafts() {
   for (const r of drafts) {
     if (!r.ocr) continue;
     const ext = mergeTse(extractReceipt(r.ocr.lines), r.tse);
-    await db.receipts.update(r.id!, { ...fieldsFromExtraction(ext), updatedAt: Date.now() });
+    await db.receipts.update(r.id!, { ...printed(fieldsFromExtraction(ext)), updatedAt: Date.now() });
   }
   return drafts.length;
 }
@@ -82,7 +88,7 @@ async function processOne(id: number) {
     const tse = qr.map(parseTseQr).find((x) => x) ?? null;
     const ext = mergeTse(extractReceipt(ocr.lines), tse);
     await db.receipts.update(id, {
-      ...fieldsFromExtraction(ext),
+      ...printed(fieldsFromExtraction(ext)),
       ocr,
       tse,
       status: 'draft',
