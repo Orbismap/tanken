@@ -4,10 +4,11 @@
  * Kein eigener Sucher: der Browser bekommt nur Videobilder, die Kamera-App macht schärfere Fotos (Fokus, Mehrbild-Verarbeitung).
  */
 import { signal } from '@preact/signals';
-import { addPhotos } from '../lib/pipeline';
+import { addPhotos, holdProcessing } from '../lib/pipeline';
 import { go } from './router';
 
-export type Flow = { step: 'km' | 'range'; id: number };
+/** id ist null, solange das Foto noch gespeichert wird; die Eingabe startet trotzdem sofort. */
+export type Flow = { step: 'km' | 'range'; id: number | null };
 
 export const flow = signal<Flow | null>(null);
 export const adding = signal(false);
@@ -19,18 +20,25 @@ export function startCapture() {
 
 export function closeFlow() {
   flow.value = null;
+  holdProcessing(false);
 }
 
+/** Foto, das gerade gespeichert wird (für die Eingabe, die schon läuft). */
+export let saving: Promise<number | null> = Promise.resolve(null);
+
 export async function savePhotos(files: Blob[]) {
+  // ein Foto: sofort Kilometerstand fragen, das Speichern läuft nebenher; mehrere (aus der Galerie): ab in die Liste
+  const single = files.length === 1;
+  holdProcessing(single);
+  if (single) flow.value = { step: 'km', id: null };
   adding.value = true;
+  saving = addPhotos(files)
+    .then((ids) => ids[0] ?? null)
+    .catch(() => null);
   try {
-    const ids = await addPhotos(files);
-    // ein Foto: gleich Kilometerstand fragen; mehrere (aus der Galerie): ab in die Liste
-    if (ids.length === 1) flow.value = { step: 'km', id: ids[0]! };
-    else {
-      flow.value = null;
-      go('/');
-    }
+    const id = await saving;
+    if (single && flow.value && flow.value.id == null) flow.value = { ...flow.value, id };
+    if (!single) go('/');
   } finally {
     adding.value = false;
   }

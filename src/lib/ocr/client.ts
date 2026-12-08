@@ -22,8 +22,11 @@ export function onOcrStatus(fn: (s: OcrStatus) => void) {
   return () => listeners.delete(fn);
 }
 
-/** Kerne für die Erkennung: einen für die Oberfläche frei lassen, mehr als 4 bringen bei kleinen Modellen nichts. */
-let threads = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
+/**
+ * Ein Kern. Mehrere (ONNX-Threads) liefen auf dem Rechner doppelt so schnell, haben auf dem Handy aber die Seite
+ * blockiert: jeder Thread startet eine Kopie des ganzen Erkennungs-Workers. Der Rückfall unten bleibt für später.
+ */
+let threads = 1;
 
 function getWorker() {
   if (worker) return worker;

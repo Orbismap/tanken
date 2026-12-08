@@ -1,4 +1,0 @@
-# Cross-Origin-Isolation: damit darf die Texterkennung (ONNX Runtime) mehrere Prozessorkerne nutzen
-/*
-  Cross-Origin-Opener-Policy: same-origin
-  Cross-Origin-Embedder-Policy: credentialless

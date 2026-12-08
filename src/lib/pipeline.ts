@@ -11,6 +11,13 @@ import { mergeTse } from './extract/merge';
 import { findDuplicate } from './stations';
 
 const queue: number[] = [];
+let held = false;
+
+/** Erkennung anhalten, solange der Fahrer Kilometerstand und Reichweite tippt: auf langsamen Handys bleibt die Eingabe flüssig. */
+export function holdProcessing(hold: boolean) {
+  held = hold;
+  if (!hold) void run();
+}
 
 /** Nur was auf dem Beleg steht: Kilometerstand und Reichweite trägt der Fahrer ein, die Erkennung darf sie nicht überschreiben. */
 function printed<T extends Record<string, unknown>>(f: T) {
@@ -58,10 +65,10 @@ export function enqueue(id: number) {
 }
 
 async function run() {
-  if (running) return;
+  if (running || held) return;
   running = true;
   try {
-    while (queue.length) {
+    while (queue.length && !held) {
       const id = queue.shift()!;
       await processOne(id);
     }

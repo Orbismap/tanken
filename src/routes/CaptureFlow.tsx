@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { db, type Receipt } from '../lib/db';
 import { when } from '../lib/stations';
-import { closeFlow, flow } from '../app/capture';
+import { closeFlow, flow, saving } from '../app/capture';
 import { go } from '../app/router';
 import { useLive } from '../app/useLive';
 import { TkIcon } from '../app/icons';
@@ -30,9 +30,9 @@ export function CaptureFlow() {
 
 /* ---------------- Kilometerstand und Reichweite ---------------- */
 
-function Numbers({ id, step }: { id: number; step: 'km' | 'range' }) {
-  const receipt = useLive(() => db.receipts.get(id), [id]).value;
-  const thumb = useLive(async () => (await db.images.get(id))?.thumb, [id]).value;
+function Numbers({ id, step }: { id: number | null; step: 'km' | 'range' }) {
+  const receipt = useLive(async () => (id != null ? db.receipts.get(id) : undefined), [id]).value;
+  const thumb = useLive(async () => (id != null ? (await db.images.get(id))?.thumb : undefined), [id]).value;
   const others = useLive(() => db.receipts.toArray(), []).value ?? [];
 
   const before = others.filter((r) => r.id !== id && r.status !== 'error').sort((a, b) => when(b) - when(a));
@@ -56,12 +56,13 @@ function Numbers({ id, step }: { id: number; step: 'km' | 'range' }) {
   const max = step === 'km' ? 7 : 4;
 
   async function save(patch: Partial<Receipt>) {
-    await db.receipts.update(id, { ...patch, updatedAt: Date.now() });
+    const rid = id ?? (await saving);
+    if (rid != null) await db.receipts.update(rid, { ...patch, updatedAt: Date.now() });
   }
   async function next() {
     if (step === 'km') {
       await save({ odometerKm: km ? Number(km) : null });
-      flow.value = { step: 'range', id };
+      flow.value = { step: 'range', id: flow.value?.id ?? id };
     } else {
       await save({ rangeAfter: range ? Number(range) : null, fullTank: full });
       closeFlow();
@@ -96,7 +97,7 @@ function Numbers({ id, step }: { id: number; step: 'km' | 'range' }) {
             <TkIcon name="close" />
           </button>
         ) : (
-          <button type="button" class="tk-round" onClick={() => (flow.value = { step: 'km', id })} aria-label="Zurück zum Kilometerstand">
+          <button type="button" class="tk-round" onClick={() => (flow.value = { step: 'km', id: flow.value?.id ?? id })} aria-label="Zurück zum Kilometerstand">
             <TkIcon name="back" />
           </button>
         )}

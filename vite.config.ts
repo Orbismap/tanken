@@ -2,8 +2,6 @@ import preact from '@preact/preset-vite';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-const isolation = { 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'credentialless' };
-
 export default defineConfig({
   plugins: [
     preact(),
@@ -49,10 +47,6 @@ export default defineConfig({
     // unter die 25-MiB-Grenze pro Datei von Cloudflare. PP-OCRv6 tiny ist auf der CPU schnell genug.
     alias: [{ find: /^onnxruntime-web$/, replacement: 'onnxruntime-web/wasm' }],
   },
-  // Cross-Origin-Isolation: erst damit darf ONNX Runtime mehrere Kerne nutzen (SharedArrayBuffer).
-  // Live setzt public/_headers dieselben Header.
-  server: { headers: isolation },
-  preview: { headers: isolation },
   worker: { format: 'es' },
   optimizeDeps: { exclude: ['onnxruntime-web', 'zxing-wasm'] },
 });
