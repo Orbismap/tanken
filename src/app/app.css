@@ -449,6 +449,8 @@ a.tk-round { text-decoration: none; }
 .tk { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .tk input, .tk textarea, .tk select, .tk [contenteditable] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 .tk a, .tk button, .tk label, .tk-receipt, .tk-station { touch-action: manipulation; }
+/* Belegzeilen: seitlich gehört die Geste der App (Löschen). Zwei Klassen, sonst gewinnt „.tk a“ darüber */
+.tk .tk-receipt { touch-action: pan-y; }
 .tk img { -webkit-user-drag: none; }
 
 .tk-btn, .tk-round, .tk-chip, .tk-link-btn, .tk-star, .tk-seg-item, .tk-opt { transition: transform 120ms var(--ease), background 150ms var(--ease), opacity 150ms var(--ease); }
@@ -462,7 +464,7 @@ a.tk-round { text-decoration: none; }
 .tk-row[data-armed] .tk-row-under { background: var(--alert-fill, var(--alert)); }
 .tk-row[data-armed] .tk-row-under svg { transform: scale(1.15); }
 .tk-row-under svg { transition: transform 150ms var(--ease); }
-.tk-receipt { position: relative; background: var(--card); touch-action: pan-y; transition: background 120ms var(--ease), transform 450ms var(--ease); }
+.tk-receipt { position: relative; background: var(--card); transition: background 120ms var(--ease), transform 450ms var(--ease); }
 .tk-receipt:active, .tk-station:active { background: color-mix(in srgb, var(--card) 100%, var(--text-1) 6%); }
 .tk-receipt.is-holding, .tk-station.is-holding { transform: scale(0.985); background: color-mix(in srgb, var(--card) 100%, var(--text-1) 8%); }
 .tk-station { transition: background 120ms var(--ease), transform 450ms var(--ease); }

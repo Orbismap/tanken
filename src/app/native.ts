@@ -28,6 +28,11 @@ const SWIPE_ARM = 96;
 
 type Point = { x: number; y: number };
 
+// Solange eine Zeile seitlich gezogen wird, darf der Browser die Berührung nicht übernehmen. touch-action allein
+// reicht nicht überall (Samsung Internet), und mitten in der Geste angemeldet käme der Zuhörer zu spät.
+let sliding = false;
+document.addEventListener('touchmove', (e) => sliding && e.cancelable && e.preventDefault(), { passive: false });
+
 const pressOf = (e: PointerEvent): Press => ({ pointerId: e.pointerId, x: e.clientX, y: e.clientY, touch: e.pointerType !== 'mouse' });
 
 /**
@@ -97,6 +102,7 @@ export function useRowGestures({
           return;
         }
         st.swiping = true;
+        sliding = true;
         swallow.current = true;
         el.setPointerCapture(st.press.pointerId);
         el.parentElement?.setAttribute('data-swipe', '');
@@ -111,6 +117,7 @@ export function useRowGestures({
       }
     },
     onPointerUp() {
+      sliding = false;
       const st = s.current;
       s.current = null;
       const el = ref.current;
@@ -125,6 +132,7 @@ export function useRowGestures({
       el.parentElement?.removeAttribute('data-armed');
     },
     onPointerCancel() {
+      sliding = false;
       const st = s.current;
       s.current = null;
       if (st) clearTimeout(st.timer);
