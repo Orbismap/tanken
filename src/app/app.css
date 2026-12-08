@@ -435,7 +435,6 @@ a.tk-round { text-decoration: none; }
 .tk-check-del { color: var(--alert); }
 .tk-check-more { text-align: center; }
 .tk-check-done { margin-top: var(--s-5); }
-.tk-check-done > svg { color: var(--ok); }
 @media (max-width: 719px) {
   .tk-check-photo { margin: 0 calc(-1 * var(--s-4)); border-radius: 0; }
   .tk-check-actions { position: sticky; bottom: 0; margin: 0 calc(-1 * var(--s-4)); padding: var(--s-3) var(--s-4) calc(env(safe-area-inset-bottom) + var(--s-3)); background: color-mix(in srgb, var(--ink-0) 86%, transparent); -webkit-backdrop-filter: var(--g-blur-control); backdrop-filter: var(--g-blur-control); }

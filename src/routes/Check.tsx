@@ -2,7 +2,7 @@
  * Prüfstapel: offene Belege nacheinander. Oben das Foto mit markierten Werten, darunter die Werte auf einen Blick.
  * „Alles richtig“ bestätigt und zeigt den nächsten; „Ändern“ öffnet das Formular.
  */
-import { useRef } from 'preact/hooks';
+import { useEffect, useRef } from 'preact/hooks';
 import { db, type Receipt } from '../lib/db';
 import { FIELDS } from '../lib/fields';
 import { dateLong, eur, liters } from '../lib/format';
@@ -58,7 +58,13 @@ export function Check({ id }: { id: number | null }) {
     if (r) await deleteReceipt(r.id!);
   }
 
-  if (!loaded) return null;
+  // Nichts mehr zu prüfen und nichts mehr in Arbeit: zurück zu den Belegen. replace, damit „Zurück“ nicht wieder herführt.
+  const done = loaded && !r && !reading;
+  useEffect(() => {
+    if (done) location.replace('#/');
+  }, [done]);
+
+  if (!loaded || done) return null;
 
   if (!r) {
     return (
@@ -69,9 +75,9 @@ export function Check({ id }: { id: number | null }) {
           </a>
         </header>
         <section class="tk-empty tk-check-done">
-          <TkIcon name="check" size={32} />
-          <h2>{reading ? 'Gleich geht es weiter' : 'Alles geprüft'}</h2>
-          <p>{reading ? `${reading === 1 ? 'Ein Beleg wird' : `${reading} Belege werden`} noch gelesen. Das dauert nur ein paar Sekunden.` : 'Alle Belege sind bestätigt und zählen in Preisen und Statistik.'}</p>
+          <TkIcon name="receipt" size={32} />
+          <h2>Gleich geht es weiter</h2>
+          <p>{reading === 1 ? 'Ein Beleg wird' : `${reading} Belege werden`} noch gelesen. Das dauert nur ein paar Sekunden.</p>
           <a class="tk-btn tk-btn-primary" href="#/">
             Zu den Belegen
           </a>
