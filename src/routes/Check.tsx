@@ -7,6 +7,7 @@ import { db, type Receipt } from '../lib/db';
 import { FIELDS } from '../lib/fields';
 import { dateLong, eur, liters } from '../lib/format';
 import { needles, tightBoxes } from '../lib/marks';
+import { applyOsm } from '../lib/osm';
 import { go } from '../app/router';
 import { confirmReceipt, deleteReceipt } from '../app/receiptActions';
 import { useLive } from '../app/useLive';
@@ -111,6 +112,21 @@ export function Check({ id }: { id: number | null }) {
       </section>
 
       <section class="tk-check-sheet" key={r.id}>
+        {r.osm && (
+          <div class="tk-check-card tk-osm" role="group" aria-label="Vorschlag aus OpenStreetMap">
+            <span class="tk-sub">Laut Karte vielleicht</span>
+            <strong>{r.osm.name || 'Tankstelle'}</strong>
+            <span class="tk-sub">{[r.osm.street, [r.osm.zip, r.osm.city].filter(Boolean).join(' ')].filter(Boolean).join(', ')}</span>
+            <div class="tk-osm-actions">
+              <button type="button" class="tk-btn tk-btn-primary" onClick={() => applyOsm(r.id!, r.osm!)}>
+                Übernehmen
+              </button>
+              <button type="button" class="tk-btn" onClick={() => db.receipts.update(r.id!, { osm: null })}>
+                Passt nicht
+              </button>
+            </div>
+          </div>
+        )}
         {r.status === 'error' ? (
           <div class="tk-check-card">
             <strong>Erkennung fehlgeschlagen</strong>

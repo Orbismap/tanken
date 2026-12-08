@@ -107,7 +107,7 @@ export function Stats() {
             <div class="tk-callout">
               <Icon name="map" />
               <div>
-                <p>Für die Karte schlägt die App die Adressen deiner Tankstellen bei Photon (OpenStreetMap) nach. Dabei gehen nur Straße, PLZ und Ort raus; Belege und Fotos bleiben auf dem Gerät.</p>
+                <p>Für die Karte schlägt die App die Adressen deiner Tankstellen bei Photon (OpenStreetMap) nach. Dabei gehen nur Name, Straße, PLZ und Ort der Tankstellen raus, damit prüft sie auch, ob sie richtig gelesen wurden; Belege und Fotos bleiben auf dem Gerät.</p>
                 <button type="button" class="tk-btn" onClick={() => setGeocodeAllowed(true)}>
                   Adressen nachschlagen
                 </button>

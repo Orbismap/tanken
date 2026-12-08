@@ -48,7 +48,23 @@ export interface Receipt extends ReceiptFields {
   duplicateOf?: number | null;
   /** Nutzer hat „Behalten“ gewählt: nicht mehr als doppelt melden */
   keepDuplicate?: boolean;
+  /** „Wieder prüfen“: nach dem erneuten Lesen nur fehlende Werte ergänzen */
+  refill?: boolean;
+  /** Unklarer Treffer in OpenStreetMap, als Vorschlag zum Übernehmen */
+  osm?: OsmSuggestion | null;
+  /** Wann gegen OpenStreetMap geprüft (oder durch eine bekannte Tankstelle unnötig) */
+  osmChecked?: number | null;
   error?: string;
+}
+
+export interface OsmSuggestion {
+  name: string | null;
+  street: string | null;
+  zip: string | null;
+  city: string | null;
+  lat: number | null;
+  lon: number | null;
+  osmId: string;
 }
 
 export interface ReceiptImage {

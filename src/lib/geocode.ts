@@ -23,7 +23,7 @@ async function lookup(q: string): Promise<{ lat: number; lon: number } | null> {
   url.searchParams.set('q', q);
   url.searchParams.set('limit', '1');
   url.searchParams.set('lang', 'de');
-  const res = await fetch(url);
+  const res = await fetch(url, { signal: AbortSignal.timeout(10_000) });
   if (!res.ok) throw new Error(`Photon ${res.status}`);
   const data = await res.json();
   const c = data?.features?.[0]?.geometry?.coordinates;

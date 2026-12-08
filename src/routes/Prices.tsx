@@ -162,7 +162,7 @@ export function Prices() {
           <div class="tk-callout">
             <Icon name="pin" />
             <div>
-              <p>Damit die App weiß, wo deine Tankstellen liegen, schlägt sie deren Adressen bei Photon (OpenStreetMap) nach. Dabei gehen nur Straße, PLZ und Ort raus; Belege, Fotos und dein Standort bleiben auf dem Gerät.</p>
+              <p>Damit die App weiß, wo deine Tankstellen liegen, schlägt sie deren Adressen bei Photon (OpenStreetMap) nach. Damit prüft sie auch, ob Name und Adresse richtig gelesen wurden. Dabei gehen nur Name, Straße, PLZ und Ort raus; Belege, Fotos und dein Standort bleiben auf dem Gerät.</p>
               <button type="button" class="tk-btn" onClick={() => setGeocodeAllowed(true)}>
                 Adressen nachschlagen
               </button>

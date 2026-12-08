@@ -120,6 +120,31 @@ export async function reextractDrafts() {
   return drafts.length;
 }
 
+/**
+ * „Wieder prüfen“: was schon eingetragen ist, bleibt; neu gelesen wird nur, was fehlt.
+ * Markierungen im Foto gibt es für alles, was die Erkennung genauso wiedergefunden hat.
+ */
+function refilled(r: Receipt, fresh: ReturnType<typeof fieldsFromExtraction>): Partial<Receipt> {
+  const patch: Partial<Receipt> = {};
+  const boxes = { ...r.boxes };
+  const confidence = { ...r.confidence };
+  const notes = { ...r.notes };
+  for (const { key } of FIELDS) {
+    const v = (fresh as any)[key];
+    if (v == null) continue;
+    const old = r[key];
+    if (old == null && key !== 'odometerKm' && key !== 'rangeBefore' && key !== 'rangeAfter') {
+      (patch as any)[key] = v;
+      notes[key] = 'Neu gelesen';
+    } else if (old !== v) continue;
+    if (fresh.boxes[key]) boxes[key] = fresh.boxes[key];
+    if (fresh.confidence[key] != null) confidence[key] = fresh.confidence[key];
+  }
+  if (!r.brand && fresh.brand) patch.brand = fresh.brand;
+  if (!r.fuelNameRaw && fresh.fuelNameRaw) patch.fuelNameRaw = fresh.fuelNameRaw;
+  return { ...patch, boxes, confidence, notes };
+}
+
 async function processOne(id: number) {
   const img = await db.images.get(id);
   if (!img) return;
@@ -127,6 +152,11 @@ async function processOne(id: number) {
     const { qr, ...ocr } = await recognize(img.photo);
     const tse = qr.map(parseTseQr).find((x) => x) ?? null;
     const ext = mergeTse(extractReceipt(ocr.lines), tse);
+    const before = await db.receipts.get(id);
+    if (before?.refill) {
+      await db.receipts.update(id, { ...refilled(before, fieldsFromExtraction(ext)), ocr, tse, refill: false, status: 'draft', updatedAt: Date.now() });
+      return;
+    }
     await db.receipts.update(id, {
       ...printed(fieldsFromExtraction(ext)),
       ocr,

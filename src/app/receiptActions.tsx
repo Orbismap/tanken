@@ -32,8 +32,9 @@ export async function confirmReceipt(id: number) {
   haptic(10);
 }
 
-async function reread(id: number) {
-  await db.receipts.update(id, { status: 'processing', error: undefined, updatedAt: Date.now() });
+/** Foto noch einmal lesen. refill: Vorhandenes behalten, nur Fehlendes ergänzen, danach wieder in „Zu prüfen“. */
+async function reread(id: number, refill = false) {
+  await db.receipts.update(id, { status: 'processing', refill, error: undefined, updatedAt: Date.now() });
   enqueue(id);
 }
 
@@ -55,7 +56,7 @@ export function receiptMenu(r: Receipt, thumb: Blob | undefined, at: { x: number
     items.push({ label: 'Als richtig bestätigen', icon: <TkIcon name="check" />, onSelect: () => confirmReceipt(id) });
   }
   items.push({ label: r.status === 'error' ? 'Selbst eintragen' : r.status === 'confirmed' ? 'Öffnen' : 'Ändern', icon: <TkIcon name="pen" />, onSelect: () => go(`/beleg/${id}`) });
-  if (r.status === 'confirmed') items.push({ label: 'Wieder prüfen', icon: <Icon name="reset" size={20} />, onSelect: () => void db.receipts.update(id, { status: 'draft', updatedAt: Date.now() }) });
+  if (r.status === 'confirmed') items.push({ label: 'Wieder prüfen', icon: <Icon name="reset" size={20} />, onSelect: () => reread(id, true) });
   if (r.status === 'draft' || r.status === 'error') items.push({ label: 'Neu lesen lassen', icon: <Icon name="reset" size={20} />, onSelect: () => reread(id) });
   if (canShareFiles()) items.push({ label: 'Foto teilen', icon: <Icon name="share" size={20} />, onSelect: () => sharePhoto(id) });
   items.push({ label: 'Löschen', icon: <Icon name="trash" size={20} />, danger: true, onSelect: () => deleteReceipt(id) });

@@ -510,3 +510,8 @@ a.tk-round { text-decoration: none; }
 /* Menü: Daten sichern/einlesen ans untere Ende schieben */
 :root[data-app='tanken'] .ohud-menu { flex: 1; }
 .tk-menu-foot { margin-top: auto; display: flex; flex-direction: column; gap: inherit; padding-top: var(--s-4); }
+
+/* Vorschlag aus OpenStreetMap im Prüfstapel */
+.tk-osm { display: grid; gap: 2px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--limb) 40%, transparent); }
+.tk-osm-actions { display: flex; gap: var(--s-2); margin-top: var(--s-3); }
+.tk-osm-actions .tk-btn { flex: 1; }

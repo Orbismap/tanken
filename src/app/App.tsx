@@ -5,6 +5,7 @@ import { db } from '../lib/db';
 import { resumePending } from '../lib/pipeline';
 import { buildStations } from '../lib/stations';
 import { geocodeAllowed, geocodeStations } from '../lib/geocode';
+import { checkStationsOnline } from '../lib/osm';
 import { route, go, navDir } from './router';
 import { ActionMenuHost } from '../components/ActionMenu';
 import { ToastHost } from '../components/Toast';
@@ -48,7 +49,10 @@ export function App() {
   const allowed = geocodeAllowed.value;
   useEffect(() => {
     if (!allowed) return;
-    const run = () => void geocodeStations(buildStations(receipts, places));
+    const run = () => {
+      void geocodeStations(buildStations(receipts, places));
+      void checkStationsOnline();
+    };
     run();
     window.addEventListener('online', run);
     return () => window.removeEventListener('online', run);

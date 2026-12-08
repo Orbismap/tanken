@@ -31,7 +31,7 @@ function distance(a: string, b: string) {
 }
 
 /** Ähnlichkeit 0..1 zweier Texte (nach Normalisierung); null, wenn einer fehlt. */
-function similar(a: string | null, b: string | null): number | null {
+export function similar(a: string | null, b: string | null): number | null {
   if (!a || !b) return null;
   const x = norm(a);
   const y = norm(b);
@@ -108,6 +108,8 @@ export function learnedPatch(r: Receipt, known: StationData[]): Partial<Receipt>
 export async function applyLearnedStation(id: number) {
   const r = await db.receipts.get(id);
   if (!r || r.status !== 'draft') return;
-  const patch = learnedPatch(r, knownStations(await db.receipts.toArray()));
-  if (patch) await db.receipts.update(id, patch);
+  const known = knownStations(await db.receipts.toArray());
+  const patch = learnedPatch(r, known);
+  // schon bestätigte Tankstelle: die Karte muss nicht mehr gefragt werden
+  if (patch || matchStation(r, known)) await db.receipts.update(id, { ...patch, osmChecked: Date.now() });
 }
