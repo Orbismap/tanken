@@ -19,6 +19,10 @@ pnpm run deploy # bauen und mit Wrangler nach Cloudflare (tanken.maltee.dev, sie
 Datei; deshalb nutzt die App die WASM-Variante von ONNX Runtime (14,8 MB) statt der WebGPU-Variante (29,5 MB).
 Jeder Push auf `main` deployt automatisch (`.github/workflows/deploy.yml`). Dafür braucht das Repo die Secrets
 `CLOUDFLARE_API_TOKEN` (Vorlage „Edit Cloudflare Workers“) und `CLOUDFLARE_ACCOUNT_ID`.
+
+Live-Preise kommen von Tankerkönig über `worker/` (Route `/api/live/*`, 5 Minuten Cache). Den Schlüssel einmal als
+Cloudflare-Secret setzen: `pnpm exec wrangler secret put TANKERKOENIG_KEY`. Ohne Secret nutzt der Worker den
+Demo-Schlüssel (keine echten Preise, die App zeigt das an). Lokal: `TANKERKOENIG_KEY=… pnpm dev`.
 App-Icons: `node scripts/build-icons.mjs` erzeugt die PNGs aus `public/icon.svg`.
 
 ## Aufbau

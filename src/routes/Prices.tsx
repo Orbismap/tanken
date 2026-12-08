@@ -13,6 +13,10 @@ import { Segmented } from '../components/Segmented';
 import { openMenu, type MenuItem } from '../components/ActionMenu';
 import { useRowGestures } from '../app/native';
 import { toast } from '../app/toast';
+import { kindOf, live, liveAllowed, liveState, refreshLive, searchPlaces, setLiveAllowed, setSpot, spot, type Kind, type LiveStation, type Spot } from '../lib/live';
+
+const timeFmt = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' });
+const kindLabel: Record<Kind, string> = { e5: 'Super E5', e10: 'Super E10', diesel: 'Diesel' };
 
 /** Lange drücken auf eine Tankstelle: Favorit, in der Karten-App öffnen, Adresse kopieren. */
 function stationMenu(s: Station, at: { x: number; y: number } | null) {
@@ -65,6 +69,24 @@ export function Prices() {
 
   const stations = buildStations(all, places);
   const pos = here.value;
+
+  // aktuelle Preise: beim Öffnen, wenn sich der Standort ändert, und alle 5 Minuten, solange die Seite sichtbar ist
+  const allowedLive = liveAllowed.value;
+  const livePos = spot.value ?? pos;
+  const posKey = livePos ? `${livePos.lat.toFixed(2)},${livePos.lon.toFixed(2)}` : '';
+  const placeKey = places.map((p) => `${p.key}:${p.lat}:${p.tkId ?? ''}`).join('|');
+  useEffect(() => {
+    if (!allowedLive || !receipts.loaded) return;
+    const run = () => document.visibilityState === 'visible' && void refreshLive(buildStations(receipts.value ?? [], places), spot.value ?? here.value);
+    run();
+    const t = window.setInterval(run, 5 * 60_000);
+    document.addEventListener('visibilitychange', run);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener('visibilitychange', run);
+    };
+  }, [allowedLive, posKey, placeKey, receipts.loaded]);
+  const kind = kindOf(current);
   const dist = (s: Station) => (pos && s.place?.lat != null && s.place.lon != null ? distanceKm(pos, { lat: s.place.lat, lon: s.place.lon }) : null);
 
   const favorites = stations.filter((s) => s.place?.favorite).sort((a, b) => b.last - a.last);
@@ -91,6 +113,7 @@ export function Prices() {
         <header class="tk-head">
           <h1>Preise</h1>
         </header>
+        <LiveNearby kind={kind} avg={null} pos={livePos} />
         <section class="tk-empty">
           <TkIcon name="price" size={32} />
           <h2>Noch keine Tankstellen</h2>
@@ -103,13 +126,13 @@ export function Prices() {
     );
   }
 
-  const card = (s: Station, d: number | null) => <StationCard key={s.key} s={s} fuel={current} avg={avg} distance={d} />;
+  const card = (s: Station, d: number | null) => <StationCard key={s.key} s={s} fuel={current} kind={kind} avg={avg} distance={d} />;
 
   return (
     <div class="tk-page">
       <header class="tk-head">
         <h1>Preise</h1>
-        <p class="tk-lead">Was du an deinen Tankstellen bezahlt hast. Aktuelle Preise der Tankstellen kommen später dazu.</p>
+        <p class="tk-lead">Was es jetzt kostet und was du an deinen Tankstellen bezahlt hast.</p>
       </header>
 
       {fuels.length > 1 && current && <Segmented label="Spritart" value={current} options={fuels.map((f) => ({ value: f, label: f }))} onChange={setFuel} />}
@@ -147,6 +170,8 @@ export function Prices() {
           </dl>
         </section>
       )}
+
+      <LiveNearby kind={kind} avg={avg} pos={livePos} />
 
       <section class="tk-section">
         <h2>Favoriten</h2>
@@ -193,11 +218,161 @@ export function Prices() {
           <ul class="tk-cards" role="list">{rest.map((s) => card(s, dist(s)))}</ul>
         </section>
       )}
+
     </div>
   );
 }
 
-function StationCard({ s, fuel, avg, distance }: { s: Station; fuel: string | null; avg: number | null; distance: number | null }) {
+/** Jetzt in der Nähe: die günstigsten offenen Tankstellen für die gewählte Sorte. */
+function LiveNearby({ kind, avg, pos }: { kind: Kind | null; avg: number | null; pos: { lat: number; lon: number } | null }) {
+  if (!liveAllowed.value) {
+    return (
+      <section class="tk-section">
+        <h2>Jetzt in der Nähe</h2>
+        <div class="tk-callout">
+          <Icon name="clock" />
+          <div>
+            <p>Aktuelle Preise kommen von Tankerkönig (Markttransparenzstelle). Dafür schickt die App deinen auf etwa einen Kilometer gerundeten Standort und die Lage deiner Tankstellen an den Tanken-Server, der bei Tankerkönig nachfragt und nichts speichert. Belege und Fotos bleiben auf dem Gerät.</p>
+            <button type="button" class="tk-btn" onClick={() => setLiveAllowed(true)}>
+              Aktuelle Preise laden
+            </button>
+          </div>
+        </div>
+      </section>
+    );
+  }
+  const l = live.value;
+  const k = kind ?? 'e10';
+  const rows = (l?.nearby ?? [])
+    .filter((n) => n[k] != null)
+    .sort((a, b) => Number(b.open) - Number(a.open) || a[k]! - b[k]! || (a.dist ?? 0) - (b.dist ?? 0))
+    .slice(0, 8);
+  return (
+    <section class="tk-section">
+      <div class="tk-section-head">
+        <h2>Jetzt in der Nähe</h2>
+        <span class="tk-sub">
+          {liveState.value === 'busy' ? 'wird geladen …' : liveState.value === 'error' ? 'gerade nicht erreichbar' : l ? `${kindLabel[k]}, Stand ${timeFmt.format(l.fetched)}` : ''}
+        </span>
+      </div>
+      <PlaceSearch />
+      {l?.demo && <p class="tk-banner">Demo-Daten von Tankerkönig, keine echten Preise. Echte Preise gibt es, sobald der Schlüssel eingerichtet ist.</p>}
+      {!kind && <p class="tk-hint">Für deine Sorte gibt es keine Live-Preise, gezeigt wird Super E10.</p>}
+      {!pos ? (
+        <p class="tk-hint">Such einen Ort oder nutze deinen Standort, dann siehst du hier die günstigsten Tankstellen im Umkreis von 5 km.</p>
+      ) : rows.length ? (
+        <ul class="tk-cards" role="list">
+          {rows.map((n) => (
+            <LiveRow key={n.id} n={n} k={k} avg={kind ? avg : null} />
+          ))}
+        </ul>
+      ) : l ? (
+        <p class="tk-hint">Keine Tankstellen mit Preis im Umkreis von 5 km.</p>
+      ) : null}
+      <p class="tk-hint tk-source">
+        Quelle: <a href="https://creativecommons.tankerkoenig.de" target="_blank" rel="noopener">Tankerkönig</a>, Daten der Markttransparenzstelle für Kraftstoffe (MTS-K), CC BY 4.0
+      </p>
+    </section>
+  );
+}
+
+/** Ort suchen: Enter sucht, ein Treffer ersetzt den eigenen Standort, bis man ihn wieder entfernt. */
+function PlaceSearch() {
+  const [q, setQ] = useState('');
+  const [hits, setHits] = useState<Spot[] | null>(null);
+  const [state, setState] = useState<'idle' | 'busy' | 'error'>('idle');
+  const s = spot.value;
+
+  async function submit(e: Event) {
+    e.preventDefault();
+    if (q.trim().length < 2) return;
+    setState('busy');
+    try {
+      const found = await searchPlaces(q);
+      setState('idle');
+      if (found.length === 1) pick(found[0]!);
+      else setHits(found);
+    } catch {
+      setState('error');
+    }
+  }
+  function pick(h: Spot) {
+    setSpot(h);
+    setHits(null);
+    setQ('');
+    (document.activeElement as HTMLElement | null)?.blur();
+  }
+
+  return (
+    <div class="tk-place">
+      {s ? (
+        <div class="tk-place-chip">
+          <Icon name="pin" size={18} />
+          <span>
+            <strong>{s.name}</strong>
+            {s.detail && <span class="tk-sub">{s.detail}</span>}
+          </span>
+          <button type="button" class="tk-round" onClick={() => setSpot(null)} aria-label="Ort entfernen, wieder eigener Standort">
+            <TkIcon name="close" size={18} />
+          </button>
+        </div>
+      ) : (
+        <form class="tk-place-form" role="search" onSubmit={submit}>
+          <Icon name="search" size={18} />
+          <input type="search" enterKeyHint="search" placeholder="Ort oder Adresse suchen" aria-label="Ort oder Adresse suchen" value={q} onInput={(e) => (setQ((e.currentTarget as HTMLInputElement).value), setHits(null), setState('idle'))} />
+          {!here.value && locating.value !== 'denied' && (
+            <button type="button" class="tk-link-btn" onClick={locate} disabled={locating.value === 'busy'}>
+              {locating.value === 'busy' ? 'Suche …' : 'Mein Standort'}
+            </button>
+          )}
+        </form>
+      )}
+      {state === 'busy' && <p class="tk-hint">Suche …</p>}
+      {state === 'error' && <p class="tk-hint">Die Ortssuche ist gerade nicht erreichbar.</p>}
+      {hits && (
+        hits.length ? (
+          <ul class="tk-cards tk-place-hits" role="list">
+            {hits.map((h) => (
+              <li key={`${h.lat},${h.lon}`}>
+                <button type="button" onClick={() => pick(h)}>
+                  <strong>{h.name}</strong>
+                  {h.detail && <span class="tk-sub">{h.detail}</span>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p class="tk-hint">Nichts gefunden.</p>
+        )
+      )}
+    </div>
+  );
+}
+
+function LiveRow({ n, k, avg }: { n: LiveStation; k: Kind; avg: number | null }) {
+  const p = n[k]!;
+  const diff = avg != null ? p - avg : null;
+  return (
+    <li class="tk-station tk-live" data-closed={!n.open || undefined}>
+      <div class="tk-station-what">
+        <strong>{n.name}</strong>
+        <span class="tk-sub">{[n.street, [n.zip, n.city].filter(Boolean).join(' ')].filter(Boolean).join(', ')}</span>
+        <span class="tk-sub">
+          {n.dist != null && <span class="tk-dist num">{kmFmt(n.dist)}</span>}
+          {n.open ? 'geöffnet' : 'geschlossen'}
+        </span>
+      </div>
+      <div class="tk-station-price">
+        <PumpPrice value={p} size="m" />
+        {diff != null && Math.abs(diff) >= 0.005 && <span class="tk-sub">{cents(diff)} {diff > 0 ? 'über' : 'unter'} deinem Schnitt</span>}
+      </div>
+    </li>
+  );
+}
+
+function StationCard({ s, fuel, kind, avg, distance }: { s: Station; fuel: string | null; kind: Kind | null; avg: number | null; distance: number | null }) {
+  const now = kind && s.place?.tkId ? live.value?.prices[s.place.tkId] : undefined;
+  const nowPrice = now && kind ? now[kind] : null;
   const own = fuel ? s.prices.get(fuel) : undefined;
   // keine Preise für die gewählte Sorte: die zuletzt getankte andere zeigen
   const other = !own?.length ? [...s.prices.entries()].sort((a, b) => b[1].at(-1)!.t - a[1].at(-1)!.t)[0] : undefined;
@@ -222,7 +397,18 @@ function StationCard({ s, fuel, avg, distance }: { s: Station; fuel: string | nu
         </span>
       </div>
       <div class="tk-station-price">
+        {nowPrice != null && (
+          <>
+            <PumpPrice value={nowPrice} size="m" />
+            <span class="tk-sub tk-now">{now!.open ? 'jetzt' : 'jetzt, geschlossen'}</span>
+          </>
+        )}
         {last ? (
+          nowPrice != null ? (
+            <span class="tk-sub">
+              bezahlt <span class="num">{last.price.toLocaleString('de-DE', { minimumFractionDigits: 3 })}</span>, {dayFmt.format(last.t)}
+            </span>
+          ) : (
           <>
             <PumpPrice value={last.price} size="m" />
             <span class="tk-sub">
@@ -231,8 +417,9 @@ function StationCard({ s, fuel, avg, distance }: { s: Station; fuel: string | nu
             </span>
             {diff != null && Math.abs(diff) >= 0.005 && <span class="tk-sub">{cents(diff)} {diff > 0 ? 'über' : 'unter'} deinem Schnitt</span>}
           </>
+          )
         ) : (
-          <span class="tk-sub">kein Literpreis</span>
+          nowPrice == null && <span class="tk-sub">kein Literpreis</span>
         )}
         {list && <Sparkline values={list.map((p) => p.price)} color="var(--data-amount)" label={`Preisverlauf ${shownFuel} bei ${s.name}`} />}
       </div>

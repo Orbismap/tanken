@@ -2,10 +2,14 @@
   "$schema": "https://unpkg.com/wrangler/config-schema.json",
   "name": "orbis-tanken",
   "compatibility_date": "2026-11-01",
-  // Statische Seite: Vite baut nach dist/, Cloudflare liefert sie direkt aus (kein Worker-Skript), wie orbis-map.
+  // Statische Seite aus dist/; nur /api/live/* (Live-Preise über Tankerkönig) läuft durch das Worker-Skript.
+  // Schlüssel als Secret: pnpm exec wrangler secret put TANKERKOENIG_KEY (ohne Secret: Demo-Schlüssel, keine echten Daten).
+  "main": "worker/index.ts",
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "single-page-application"
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
   },
   // Legt beim Deploy den DNS-Eintrag für tanken.maltee.dev selbst an (Zone maltee.dev liegt in diesem Account).
   // Nicht von Hand eintragen.

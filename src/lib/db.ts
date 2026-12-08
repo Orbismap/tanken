@@ -85,6 +85,10 @@ export interface Place {
   /** Mit welcher Adresse zuletzt gesucht wurde; ändert sie sich, wird neu gesucht. */
   query: string | null;
   geocode: 'ok' | 'none' | null;
+  /** Tankerkönig-ID der Tankstelle, sobald zugeordnet (für Live-Preise) */
+  tkId?: string | null;
+  /** Wann zuletzt vergeblich nach der Tankerkönig-ID gesucht wurde */
+  tkTried?: number | null;
 }
 
 export const db = new Dexie('tanken') as Dexie & {
