@@ -8,6 +8,7 @@ import { FIELDS } from '../lib/fields';
 import { dateLong, eur, liters } from '../lib/format';
 import { needles, tightBoxes } from '../lib/marks';
 import { go } from '../app/router';
+import { confirmReceipt, deleteReceipt } from '../app/receiptActions';
 import { useLive } from '../app/useLive';
 import { TkIcon } from '../app/icons';
 import { Icon } from '../ui/icons/Icon';
@@ -46,18 +47,14 @@ export function Check({ id }: { id: number | null }) {
 
   async function confirm() {
     if (!r) return;
-    await db.receipts.update(r.id!, { status: 'confirmed', updatedAt: Date.now() });
+    await confirmReceipt(r.id!);
     const rest = queue.filter((x) => x.id !== r.id);
     const next = rest[Math.min(index, rest.length - 1)];
     go(next ? `/pruefen/${next.id}` : '/pruefen');
   }
 
   async function remove() {
-    if (!r || !window.confirm('Diesen Beleg und das Foto endgültig löschen?')) return;
-    await db.transaction('rw', db.receipts, db.images, async () => {
-      await db.receipts.delete(r.id!);
-      await db.images.delete(r.id!);
-    });
+    if (r) await deleteReceipt(r.id!);
   }
 
   if (!loaded) return null;

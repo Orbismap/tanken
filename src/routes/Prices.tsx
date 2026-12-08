@@ -10,6 +10,28 @@ import { Icon } from '../ui/icons/Icon';
 import { PumpPrice } from '../components/PumpPrice';
 import { Sparkline } from '../components/charts';
 import { Segmented } from '../components/Segmented';
+import { openMenu, type MenuItem } from '../components/ActionMenu';
+import { useRowGestures } from '../app/native';
+import { toast } from '../app/toast';
+
+/** Lange drücken auf eine Tankstelle: Favorit, in der Karten-App öffnen, Adresse kopieren. */
+function stationMenu(s: Station, at: { x: number; y: number } | null) {
+  const fav = !!s.place?.favorite;
+  const address = addressLine(s);
+  const items: MenuItem[] = [{ label: fav ? 'Aus Favoriten entfernen' : 'Als Favorit merken', icon: <TkIcon name="star" filled={!fav} />, onSelect: () => toggleFavorite(s.key) }];
+  if (address || s.place?.lat != null) {
+    const q = s.place?.lat != null ? `${s.place.lat},${s.place.lon}` : `${s.name}, ${address}`;
+    const url = /Android/i.test(navigator.userAgent) ? `geo:0,0?q=${encodeURIComponent(q)}` : `https://maps.apple.com/?q=${encodeURIComponent(q)}`;
+    items.push({ label: 'In Karten öffnen', icon: <Icon name="map" size={20} />, onSelect: () => void window.open(url, '_blank') });
+  }
+  if (address)
+    items.push({
+      label: 'Adresse kopieren',
+      icon: <Icon name="copy" size={20} />,
+      onSelect: () => navigator.clipboard.writeText(`${s.name}, ${address}`).then(() => toast('Adresse kopiert'), () => toast('Kopieren ging nicht')),
+    });
+  openMenu({ title: s.name, sub: address || undefined, items, at });
+}
 
 const NEAR_KM = 30;
 const dayFmt = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -184,9 +206,10 @@ function StationCard({ s, fuel, avg, distance }: { s: Station; fuel: string | nu
   const last = list?.at(-1);
   const diff = own?.length && avg != null && last ? last.price - avg : null;
   const fav = !!s.place?.favorite;
+  const { ref, ...gestures } = useRowGestures({ onMenu: (at) => stationMenu(s, at) });
 
   return (
-    <li class="tk-station">
+    <li class="tk-station" ref={ref as any} {...gestures}>
       <button type="button" class="tk-star" aria-pressed={fav} aria-label={fav ? `${s.name} aus Favoriten entfernen` : `${s.name} als Favorit merken`} onClick={() => toggleFavorite(s.key)}>
         <TkIcon name="star" filled={fav} />
       </button>

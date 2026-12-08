@@ -9,6 +9,7 @@ import { closeFlow, flow, pickPhotos, type Shot } from '../app/capture';
 import { go } from '../app/router';
 import { useLive } from '../app/useLive';
 import { TkIcon } from '../app/icons';
+import { haptic } from '../app/native';
 import { BlobImage } from '../components/BlobImage';
 
 const intFmt = new Intl.NumberFormat('de-DE');
@@ -81,6 +82,7 @@ function Numbers({ shot, step, index, total }: { shot: Shot; step: 'km' | 'range
   }
 
   function press(k: string) {
+    haptic(6);
     // als Funktion, damit schnelle Tipps nicht auf einem alten Wert aufsetzen
     setValue((v) => (k === 'del' ? v.slice(0, -1) : v.length >= max ? v : v === '0' ? k : v + k));
   }

@@ -5,7 +5,9 @@ import { db } from '../lib/db';
 import { resumePending } from '../lib/pipeline';
 import { buildStations } from '../lib/stations';
 import { geocodeAllowed, geocodeStations } from '../lib/geocode';
-import { route, go } from './router';
+import { route, go, navDir } from './router';
+import { ActionMenuHost } from '../components/ActionMenu';
+import { ToastHost } from '../components/Toast';
 import { useLive } from './useLive';
 import { pickPhotos, startCapture } from './capture';
 import { ocr, ocrLabel } from './ocrStatus';
@@ -69,10 +71,14 @@ export function App() {
         </HudMenu>
       </OrbisHud>
       <main class="tk-main">
-        {r.name === 'receipt' ? <Review key={r.id} id={r.id} /> : r.name === 'check' ? <Check id={r.id} /> : r.name === 'prices' ? <Prices /> : r.name === 'stats' ? <Stats /> : <Receipts />}
+        <div class="tk-view" key={r.name === 'receipt' ? `receipt-${r.id}` : r.name} data-nav={navDir.peek()}>
+          {r.name === 'receipt' ? <Review id={r.id} /> : r.name === 'check' ? <Check id={r.id} /> : r.name === 'prices' ? <Prices /> : r.name === 'stats' ? <Stats /> : <Receipts />}
+        </div>
       </main>
       <TabBar badge={toReview} />
       <CaptureFlow />
+      <ActionMenuHost />
+      <ToastHost />
     </div>
   );
 }

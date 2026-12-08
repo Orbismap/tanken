@@ -443,3 +443,66 @@ a.tk-round { text-decoration: none; }
 }
 
 .tk-btn-danger-fill { background: var(--alert-fill); color: #fff; }
+
+/* ---------- Wie eine App: kein Markieren, kein Browser-Menü beim langen Drücken, sofortige Rückmeldung ---------- */
+:root[data-app='tanken'] { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+.tk { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.tk input, .tk textarea, .tk select, .tk [contenteditable] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+.tk a, .tk button, .tk label, .tk-receipt, .tk-station { touch-action: manipulation; }
+.tk img { -webkit-user-drag: none; }
+
+.tk-btn, .tk-round, .tk-chip, .tk-link-btn, .tk-star, .tk-seg-item, .tk-opt { transition: transform 120ms var(--ease), background 150ms var(--ease), opacity 150ms var(--ease); }
+.tk-btn:active:not(:disabled), .tk-round:active:not(:disabled), .tk-chip:active, .tk-opt:active { transform: scale(0.96); }
+.tk-link-btn:active, .tk-star:active { opacity: 0.6; }
+
+/* Zeilen: gedrückt hervorheben, beim Halten leicht einsinken, nach links wischen legt den Löschen-Grund frei */
+.tk-row { position: relative; }
+.tk-row-under { position: absolute; inset: 0; display: none; align-items: center; justify-content: flex-end; padding-right: var(--s-5); background: color-mix(in srgb, var(--alert) 55%, var(--card)); color: #fff; transition: background 150ms var(--ease); }
+.tk-row[data-swipe] .tk-row-under { display: flex; }
+.tk-row[data-armed] .tk-row-under { background: var(--alert-fill, var(--alert)); }
+.tk-row[data-armed] .tk-row-under svg { transform: scale(1.15); }
+.tk-row-under svg { transition: transform 150ms var(--ease); }
+.tk-receipt { position: relative; background: var(--card); touch-action: pan-y; transition: background 120ms var(--ease), transform 450ms var(--ease); }
+.tk-receipt:active, .tk-station:active { background: color-mix(in srgb, var(--card) 100%, var(--text-1) 6%); }
+.tk-receipt.is-holding, .tk-station.is-holding { transform: scale(0.985); background: color-mix(in srgb, var(--card) 100%, var(--text-1) 8%); }
+.tk-station { transition: background 120ms var(--ease), transform 450ms var(--ease); }
+
+/* Seitenwechsel: tiefer hinein von rechts, zurück von links, zwischen den Bereichen nur überblenden */
+.tk-view[data-nav='forward'] { animation: tk-in-forward 260ms var(--ease) backwards; }
+.tk-view[data-nav='back'] { animation: tk-in-back 260ms var(--ease) backwards; }
+.tk-view[data-nav='tab'] { animation: tk-fade 180ms var(--ease) backwards; }
+@keyframes tk-in-forward { from { opacity: 0; transform: translateX(32px); } }
+@keyframes tk-in-back { from { opacity: 0; transform: translateX(-32px); } }
+@keyframes tk-fade { from { opacity: 0; } }
+
+/* Menü nach langem Drücken */
+.tk-menu-layer { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; padding: var(--s-3) var(--s-3) calc(env(safe-area-inset-bottom) + var(--s-3)); background: rgb(0 0 0 / 0.45); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: tk-fade 160ms var(--ease); }
+.tk-menu { width: min(100%, 420px); display: grid; gap: var(--s-2); animation: tk-sheet 240ms var(--ease); }
+@keyframes tk-sheet { from { transform: translateY(24px); opacity: 0; } }
+.tk-menu-head { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3); border-radius: var(--r-panel); background: var(--ink-2); box-shadow: var(--g-shadow); }
+.tk-menu-head > span:last-child { min-width: 0; display: grid; }
+.tk-menu-head strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tk-menu-items { display: grid; overflow: hidden; border-radius: var(--r-panel); background: var(--ink-2); box-shadow: var(--g-shadow); }
+.tk-menu-items button { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 52px; padding: 0 var(--s-4); color: var(--text-1); font-size: 1rem; text-align: left; }
+.tk-menu-items button + button { border-top: 1px solid var(--g-sep); }
+.tk-menu-items button svg { flex: none; color: var(--text-2); }
+.tk-menu-items button:active, .tk-menu-items button:focus-visible { background: var(--g-fill-hover); outline: none; }
+.tk-menu-items .is-danger, .tk-menu-items .is-danger svg { color: var(--alert); }
+.tk-menu-layer.is-pop { display: block; padding: 0; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.tk-menu-layer.is-pop .tk-menu { position: fixed; width: 236px; animation: tk-fade 120ms var(--ease); }
+.tk-menu-layer.is-pop .tk-menu-items { border-radius: var(--r-inner); box-shadow: inset 0 0 0 0.5px var(--g-rim), var(--g-shadow); }
+.tk-menu-layer.is-pop .tk-menu-items button { min-height: 38px; font-size: var(--fs-ui); }
+@media (hover: hover) { .tk-menu-items button:hover { background: var(--g-fill-hover); } }
+
+/* Kurze Meldung, über der unteren Leiste */
+.tk-toast-host { position: fixed; z-index: 70; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + var(--s-5)); display: flex; justify-content: center; padding: 0 var(--s-4); pointer-events: none; }
+@media (max-width: 719px) { .tk-toast-host { bottom: calc(max(env(safe-area-inset-bottom) - 10px, 0px) + var(--tabbar-h) + 24px); } }
+.tk-toast { pointer-events: auto; display: flex; align-items: center; gap: var(--s-4); min-height: 48px; padding: 0 var(--s-2) 0 var(--s-4); border-radius: var(--r-round); background: var(--ink-3); color: var(--text-1); box-shadow: var(--g-shadow); animation: tk-sheet 220ms var(--ease); }
+.tk-toast button { min-height: 40px; padding: 0 var(--s-3); border-radius: var(--r-round); color: var(--limb); font-weight: 700; }
+.tk-toast button:active { background: var(--g-fill-hover); }
+
+@media (prefers-reduced-motion: reduce) {
+  .tk-view, .tk-menu, .tk-menu-layer, .tk-toast { animation: none !important; }
+  .tk-receipt, .tk-station { transition: background 120ms; }
+  .tk-receipt.is-holding, .tk-station.is-holding { transform: none; }
+}

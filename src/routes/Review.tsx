@@ -4,6 +4,7 @@ import { ASSIGNABLE, FIELDS, FUEL_TYPES, valueFromLine, type FieldMeta } from '.
 import { eur, formatDe, parseDe } from '../lib/format';
 import type { Box } from '../lib/ocr/types';
 import { go } from '../app/router';
+import { deleteReceipt } from '../app/receiptActions';
 import { useLive } from '../app/useLive';
 import { Icon } from '../ui/icons/Icon';
 import { PhotoOverlay } from '../components/PhotoOverlay';
@@ -105,11 +106,7 @@ export function Review({ id }: { id: number }) {
   }
 
   async function remove() {
-    if (!confirm('Diesen Beleg und das Foto endgültig löschen?')) return;
-    await db.transaction('rw', db.receipts, db.images, async () => {
-      await db.receipts.delete(id);
-      await db.images.delete(id);
-    });
+    await deleteReceipt(id);
     go('/');
   }
 

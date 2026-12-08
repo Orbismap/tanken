@@ -15,9 +15,32 @@ function parse(hash: string): Route {
 
 export const route = signal<Route>(parse(location.hash));
 
+/** Wie tief eine Seite liegt: Listen 0, Prüfstapel 1, Formular 2. Daraus folgt die Richtung der Seitenanimation. */
+const depth = (r: Route) => (r.name === 'receipt' ? 2 : r.name === 'check' ? 1 : 0);
+export const navDir = signal<'forward' | 'back' | 'tab' | 'none'>('none');
+
+// Scrollposition je Liste merken, damit „zurück“ dort landet, wo man war
+const scrolls = new Map<string, number>();
+let current = location.hash || '#/';
+let restoring = false;
+window.addEventListener('scroll', () => !restoring && scrolls.set(current, window.scrollY), { passive: true });
+
 window.addEventListener('hashchange', () => {
-  route.value = parse(location.hash);
-  window.scrollTo(0, 0);
+  const next = parse(location.hash);
+  const d = depth(next) - depth(route.value);
+  navDir.value = d > 0 ? 'forward' : d < 0 ? 'back' : next.name === route.value.name ? 'none' : 'tab';
+  current = location.hash || '#/';
+  route.value = next;
+  const y = depth(next) === 0 ? (scrolls.get(current) ?? 0) : 0;
+  // die Liste lädt ihre Daten kurz nach: warten, bis die Seite hoch genug ist
+  restoring = true;
+  let tries = 0;
+  const place = () => {
+    window.scrollTo(0, y);
+    if (Math.abs(window.scrollY - y) > 2 && ++tries < 30) requestAnimationFrame(place);
+    else restoring = false;
+  };
+  requestAnimationFrame(place);
 });
 
 export function go(path: string) {

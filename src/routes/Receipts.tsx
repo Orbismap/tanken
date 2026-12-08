@@ -5,6 +5,28 @@ import { adding, pickPhotos, startCapture } from '../app/capture';
 import { TkIcon } from '../app/icons';
 import { BlobImage } from '../components/BlobImage';
 import { PumpPrice } from '../components/PumpPrice';
+import type { ComponentChildren } from 'preact';
+import { Icon } from '../ui/icons/Icon';
+import { useRowGestures } from '../app/native';
+import { deleteReceipt, receiptMenu } from '../app/receiptActions';
+
+/** Eine Zeile: tippen öffnet, lange drücken zeigt das Menü, nach links wischen löscht (mit „Rückgängig“). */
+function Row({ r, thumb, href, children }: { r: Receipt; thumb: Blob | undefined; href: string; children: ComponentChildren }) {
+  const { ref, ...gestures } = useRowGestures({ onMenu: (at) => receiptMenu(r, thumb, at), onSwipe: () => deleteReceipt(r.id!) });
+  return (
+    <li class="tk-row">
+      <span class="tk-row-under" aria-hidden="true">
+        <Icon name="trash" size={22} />
+      </span>
+      <a ref={ref as any} href={href} class="tk-receipt" data-status={r.status} draggable={false} {...gestures}>
+        <span class="tk-thumb">
+          <BlobImage blob={thumb} />
+        </span>
+        {children}
+      </a>
+    </li>
+  );
+}
 
 const sortKey = (r: Receipt) => `${r.date ?? ''}T${r.time ?? ''}|${String(r.createdAt).padStart(15, '0')}`;
 
@@ -57,11 +79,7 @@ export function Receipts() {
           </div>
           <ul class="tk-list" role="list">
             {open.map((r) => (
-              <li key={r.id}>
-                <a href={r.status === 'processing' ? `#/beleg/${r.id}` : `#/pruefen/${r.id}`} class="tk-receipt" data-status={r.status}>
-                  <span class="tk-thumb">
-                    <BlobImage blob={thumbs?.get(r.id!)} />
-                  </span>
+              <Row key={r.id} r={r} thumb={thumbs?.get(r.id!)} href={r.status === 'processing' ? `#/beleg/${r.id}` : `#/pruefen/${r.id}`}>
                   <span class="tk-receipt-what">
                     {r.status === 'processing' ? (
                       <>
@@ -87,8 +105,7 @@ export function Receipts() {
                     {r.status === 'draft' && <span class="tk-sum num">{eur(r.total)}</span>}
                     <span class={r.status === 'processing' ? 'tk-flag is-wait' : 'tk-flag'}>{r.status === 'processing' ? 'gleich' : 'prüfen'}</span>
                   </span>
-                </a>
-              </li>
+              </Row>
             ))}
           </ul>
         </section>
@@ -104,11 +121,7 @@ export function Receipts() {
           </div>
           <ul class="tk-list" role="list">
             {g.items.map((r) => (
-              <li key={r.id}>
-                <a href={`#/beleg/${r.id}`} class="tk-receipt" data-status={r.status}>
-                  <span class="tk-thumb">
-                    <BlobImage blob={thumbs?.get(r.id!)} />
-                  </span>
+              <Row key={r.id} r={r} thumb={thumbs?.get(r.id!)} href={`#/beleg/${r.id}`}>
                   <span class="tk-receipt-what">
                     {(
                       <>
@@ -128,8 +141,7 @@ export function Receipts() {
                     <span class="tk-sub num">{liters(r.liters)}</span>
                     <span class="tk-sum num">{eur(r.total)}</span>
                   </span>
-                </a>
-              </li>
+              </Row>
             ))}
           </ul>
         </section>
