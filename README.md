@@ -23,7 +23,7 @@ Jeder Push auf `main` deployt automatisch (`.github/workflows/deploy.yml`). Daf�
 Live-Preise kommen von Tankerkönig über `worker/` (Route `/api/live/*`, 5 Minuten Cache). Den Schlüssel einmal als
 Cloudflare-Secret setzen: `pnpm exec wrangler secret put TANKERKOENIG_KEY`. Ohne Secret nutzt der Worker den
 Demo-Schlüssel (keine echten Preise, die App zeigt das an). Lokal: `TANKERKOENIG_KEY=… pnpm dev`.
-App-Icons: `node scripts/build-icons.mjs` erzeugt die PNGs aus `public/icon.svg`.
+App-Icons: `node scripts/build-icons.mjs` erzeugt die PNGs aus dem Fluent-Emoji `scripts/assets/fuel-pump.png` (Quelle: Microsoft Fluent Emoji, MIT).
 
 ## Aufbau
 
