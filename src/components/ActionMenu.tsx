@@ -18,9 +18,14 @@ window.addEventListener('hashchange', close);
 export function ActionMenuHost() {
   const m = actionMenu.value;
   const box = useRef<HTMLDivElement>(null);
+  // Der Finger, der das Menü geöffnet hat, liegt beim Loslassen noch darauf: sein Tipp (und Androids
+  // eigenes Lang-Drücken-Ereignis) darf das Menü nicht gleich wieder schließen oder eine Aktion auslösen.
+  // Erst ein neues Antippen nach dem Öffnen zählt.
+  const fresh = useRef(true);
 
   useEffect(() => {
     if (!m) return;
+    fresh.current = true;
     const back = document.activeElement as HTMLElement | null;
     box.current?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
@@ -44,7 +49,12 @@ export function ActionMenuHost() {
   const style = m.at ? { left: `${Math.min(m.at.x, window.innerWidth - 248)}px`, top: `${Math.min(m.at.y, window.innerHeight - 56 * m.items.length - 24)}px` } : undefined;
 
   return (
-    <div class={m.at ? 'tk-menu-layer is-pop' : 'tk-menu-layer'} onClick={close} onContextMenu={(e) => (e.preventDefault(), close())}>
+    <div
+      class={m.at ? 'tk-menu-layer is-pop' : 'tk-menu-layer'}
+      onPointerDownCapture={() => (fresh.current = false)}
+      onClick={() => !fresh.current && close()}
+      onContextMenu={(e) => e.preventDefault()}
+    >
       <div class="tk-menu" ref={box} role="menu" aria-label={m.title} style={style} onClick={(e) => e.stopPropagation()}>
         {!m.at && (
           <div class="tk-menu-head">
@@ -66,7 +76,9 @@ export function ActionMenuHost() {
               role="menuitem"
               key={it.label}
               class={it.danger ? 'is-danger' : undefined}
-              onClick={() => {
+              onClick={(e) => {
+                // Tastatur (Enter) zählt immer, ein Tipp nur, wenn er nach dem Öffnen begann
+                if (fresh.current && e.detail !== 0) return;
                 close();
                 void it.onSelect();
               }}

@@ -13,6 +13,7 @@ import { pickPhotos, startCapture } from './capture';
 import { ocr, ocrLabel } from './ocrStatus';
 import { TkIcon } from './icons';
 import { TabBar } from './TabBar';
+import { backupBusy, loadBackup, saveBackup } from './backupActions';
 import { Receipts } from '../routes/Receipts';
 import { Review } from '../routes/Review';
 import { Prices } from '../routes/Prices';
@@ -68,6 +69,12 @@ export function App() {
           <HudRow icon={<TkIcon name="pump" />} title="Beleg fotografieren" onClick={() => { if (!wide()) setMenu(false); startCapture(); }} />
           <HudRow icon={<TkIcon name="photos" />} title="Aus Fotos wählen" onClick={() => pickPhotos('gallery')} />
           <p title={ocr.value.error}>{ocrLabel(ocr.value)}</p>
+          {/* Sichern und Einlesen ganz unten im Menü */}
+          <div class="tk-menu-foot">
+            <h2>Daten</h2>
+            <HudRow icon={<TkIcon name="download" />} title={backupBusy.value ? 'Wird gesichert …' : 'Alles sichern'} note="Belege und Fotos als ZIP" onClick={() => void saveBackup()} />
+            <HudRow icon={<TkIcon name="upload" />} title="Sicherung einlesen" note="Ergänzt, löscht nichts" onClick={loadBackup} />
+          </div>
         </HudMenu>
       </OrbisHud>
       <main class="tk-main">

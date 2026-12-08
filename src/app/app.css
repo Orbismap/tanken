@@ -506,3 +506,7 @@ a.tk-round { text-decoration: none; }
   .tk-receipt, .tk-station { transition: background 120ms; }
   .tk-receipt.is-holding, .tk-station.is-holding { transform: none; }
 }
+
+/* Menü: Daten sichern/einlesen ans untere Ende schieben */
+:root[data-app='tanken'] .ohud-menu { flex: 1; }
+.tk-menu-foot { margin-top: auto; display: flex; flex-direction: column; gap: inherit; padding-top: var(--s-4); }
