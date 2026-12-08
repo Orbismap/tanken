@@ -54,11 +54,17 @@ interface Tip {
   content: ComponentChildren;
 }
 
+/** Über dem Punkt, aber nie über den Rand des Diagramms: sonst wird die Seite breiter und am Handy rutscht die Leiste unten weg. */
 function Tooltip({ tip, width }: { tip: Tip | null; width: number }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || !tip) return;
+    el.style.left = `${Math.max(0, Math.min(tip.x - el.offsetWidth / 2, width - el.offsetWidth))}px`;
+  });
   if (!tip) return null;
-  const left = Math.min(Math.max(tip.x, 70), width - 70);
   return (
-    <div class="tk-tip" style={{ left: `${left}px`, top: `${tip.y}px` }} role="status">
+    <div ref={ref} class="tk-tip" style={{ top: `${tip.y}px` }} role="status">
       {tip.content}
     </div>
   );
